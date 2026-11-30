@@ -12,14 +12,16 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 | `Controls.h` | `checkbox`, `radioButton`, `iconButton`, `panelTitle`, the language icon |
 | `Form.h`, `ColorPicker.h` | form rows, filled sliders, pills; color field with OKLab/OKLCH rows (`mktool::`) |
 | `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over an app's Korean table, the suite language setting, the missing-line test |
-| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select`, the ImGui context, the SDL_Renderer window loop, dark title bar |
+| `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
+| `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
+| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette`, the ImGui context, the SDL_Renderer window loop, dark title bar |
 
 ## Using it
 
 Copy a tag into the consumer and add it after the targets it needs:
 
 ```bash
-pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.2.0
+pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.3.0
 ```
 
 ```cmake
@@ -29,7 +31,15 @@ add_subdirectory(${MKKIT_DIR} ${CMAKE_CURRENT_BINARY_DIR}/mkkit)
 ```
 
 Link `mkkit` (and `mkkit_sdl_app` when the app draws with SDL_Renderer; `mytool_imgui` then holds
-`imgui_impl_sdlrenderer3.cpp`), or only `mkkit_strings` in data libraries and tests.
+`imgui_impl_sdlrenderer3.cpp`), `mkkit_core` in a host without SDL (the engine editor, with `MKKIT_LIBRARY_TYPE OBJECT`),
+or only `mkkit_strings` in data libraries and tests.
+
+## Commands
+
+An app's actions are one table (`mkkit::Command`: English name for `tr()`, shortcut, enabled, run). Menus call
+`commands.menuItem(name)`, the palette and the shortcuts list read the same table, and the user's own keys are kept in
+`shortcuts.txt`. App code never calls `ImGui::IsKeyPressed` for a shortcut; dialog keys are `confirmPressed()`,
+`cancelPressed()` and `digitPressed()`. The suite's shortcuts are in `mkkit::keys`.
 
 While changing the kit and a tool together, configure the tool with `-DMKKIT_DIR=<checkout>`. Don't edit a vendored copy.
 

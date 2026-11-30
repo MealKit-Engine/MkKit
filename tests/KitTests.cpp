@@ -1,5 +1,8 @@
 // The parts of MkKit that work without a window: the string tables and the suite language setting.
+#include "mkkit/FuzzyMatch.h"
+#include "mkkit/KitText.h"
 #include "mkkit/Language.h"
+#include "mkkit/StringsTest.h"
 #include "mkkit/Strings.h"
 
 #include <mkcontract/User.h>
@@ -40,6 +43,15 @@ int main() {
 #else
     setenv("MEALKIT_USER_DIR", user.string().c_str(), 1);
 #endif
+
+    // The palette's matching
+    CHECK(mkkit::fuzzyScore("Save Scene", "") == 0);
+    CHECK(mkkit::fuzzyScore("Save Scene", "svsc") > 0);
+    CHECK(mkkit::fuzzyScore("Save Scene", "SAVE") > mkkit::fuzzyScore("Save Scene", "ave"));
+    CHECK(mkkit::fuzzyScore("Save Scene", "xyz") == -1);
+    CHECK(mkkit::fuzzyScore("\xEC\x94\xAC \xEC\xA0\x80\xEC\x9E\xA5", "\xE3\x85\x86\xE3\x85\x88") > 0); // Korean initials
+    // Every text the kit shows has its Korean line
+    CHECK(mkkit::checkStrings(MKKIT_SOURCE_DIR, &mkkit::hasKitText, 15) == 0);
 
     app::setLanguage("fr"); // anything but "en" is Korean
     CHECK(std::strcmp(app::language(), "ko") == 0);
