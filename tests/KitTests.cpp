@@ -3,6 +3,7 @@
 #include "mkkit/KitText.h"
 #include "mkkit/Language.h"
 #include "mkkit/StringsTest.h"
+#include "mkkit/UndoStack.h"
 #include "mkkit/Strings.h"
 
 #include <mkcontract/User.h>
@@ -50,6 +51,31 @@ int main() {
     CHECK(mkkit::fuzzyScore("Save Scene", "SAVE") > mkkit::fuzzyScore("Save Scene", "ave"));
     CHECK(mkkit::fuzzyScore("Save Scene", "xyz") == -1);
     CHECK(mkkit::fuzzyScore("\xEC\x94\xAC \xEC\xA0\x80\xEC\x9E\xA5", "\xE3\x85\x86\xE3\x85\x88") > 0); // Korean initials
+    // Undo: a marked change settles into one step once no widget is active
+    {
+        mkkit::UndoStack<int> undo;
+        undo.reset(1);
+        undo.mark();
+        undo.settle(true, [] { return 2; });
+        CHECK(!undo.canStep(true));
+        undo.settle(false, [] { return 3; });
+        int value = 0;
+        CHECK(undo.step(true, value) && value == 1);
+        CHECK(undo.step(false, value) && value == 3);
+        CHECK(!undo.step(false, value));
+        mkkit::History<int> history(2);
+        int now = 4;
+        history.push(1);
+        history.push(2);
+        history.push(2);
+        history.push(3); // the limit drops the oldest
+        CHECK(history.step(true, now) && now == 3);
+        CHECK(history.peek(false) && *history.peek(false) == 4);
+        history.flip(false);
+        CHECK(history.step(true, now) && now == 4);
+        CHECK(history.step(true, now) && now == 2);
+        CHECK(!history.canStep(true));
+    }
     // Every text the kit shows has its Korean line
     CHECK(mkkit::checkStrings(MKKIT_SOURCE_DIR, &mkkit::hasKitText, 15) == 0);
 

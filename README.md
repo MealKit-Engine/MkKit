@@ -9,10 +9,11 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 |---|---|
 | `Tokens.h`, `Style.h` | colors, shape and type ramp; `applyStyle` for work and occasional screens |
 | `Fonts.h` | one list of system fonts per OS, Korean and icon font merged, regular and semibold |
-| `Controls.h` | `checkbox`, `radioButton`, `iconButton`, `panelTitle`, the language icon |
+| `Controls.h` | `checkbox`, `radioButton`, `iconButton`, `actionButton`, `searchField`, `emptyState`, `panelTitle`, the language icon, dialog keys |
 | `Form.h`, `ColorPicker.h` | form rows, filled sliders, pills; color field with OKLab/OKLCH rows (`mktool::`) |
 | `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over an app's Korean table, the suite language setting, the missing-line test |
 | `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
+| `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
 | `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette`, the ImGui context, the SDL_Renderer window loop, dark title bar |
 
@@ -21,7 +22,7 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 Copy a tag into the consumer and add it after the targets it needs:
 
 ```bash
-pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.3.0
+pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.4.0
 ```
 
 ```cmake
