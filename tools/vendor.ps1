@@ -23,7 +23,8 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mkkit-" + [guid]::NewGuid().ToStri
 New-Item -ItemType Directory $tmp | Out-Null
 try {
     $tar = Join-Path $tmp "src.tar"
-    & git -C $repo archive --format=tar -o $tar $commit CMakeLists.txt include src LICENSE
+    $paths = & git -C $repo ls-tree --name-only $commit -- CMakeLists.txt include src LICENSE
+    & git -C $repo archive --format=tar -o $tar $commit $paths
     if ($LASTEXITCODE -ne 0) { throw "git archive failed" }
     $tarExe = if ($env:SystemRoot) { Join-Path $env:SystemRoot "System32\tar.exe" } else { "tar" } # Windows tar (Git's tar reads C: paths as hosts)
     & $tarExe -xf $tar -C $tmp
