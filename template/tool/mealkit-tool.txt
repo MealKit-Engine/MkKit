@@ -1,0 +1,6 @@
+# MealKit tool manifest (MealKit tool contract: the editor's Tools menu reads this file next to the program)
+@format tool 1
+name __Name__
+exe __Name__
+version @__NAME___VERSION@
+protocol 1

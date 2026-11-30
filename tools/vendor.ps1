@@ -2,7 +2,8 @@
 #   pwsh -NoProfile -File tools/vendor.ps1 -To <repo>/third_party/mkkit [-Ref v0.1.0]
 #   (Windows: powershell -ExecutionPolicy Bypass -File tools\vendor.ps1 -To ...)
 # - Extracts -Ref (tag/commit, default HEAD) with git archive, so uncommitted edits in this checkout don't go along
-# - Copies CMakeLists.txt, include/, src/, LICENSE and writes VERSION.txt ("<tag or version+commit> (<commit>)"). Tests stay here
+# - Copies CMakeLists.txt, include/, src/, cmake/, LICENSE and writes VERSION.txt ("<tag or version+commit> (<commit>)") and
+#   MANIFEST.txt (a SHA-256 per file, line endings ignored; the host's mkkit_vendor_test checks it). Tests and tools stay here
 param(
     [Parameter(Mandatory = $true)][string]$To,
     [string]$Ref = "HEAD"
@@ -23,7 +24,7 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mkkit-" + [guid]::NewGuid().ToStri
 New-Item -ItemType Directory $tmp | Out-Null
 try {
     $tar = Join-Path $tmp "src.tar"
-    $paths = & git -C $repo ls-tree --name-only $commit -- CMakeLists.txt include src LICENSE
+    $paths = & git -C $repo ls-tree --name-only $commit -- CMakeLists.txt include src cmake LICENSE
     & git -C $repo archive --format=tar -o $tar $commit $paths
     if ($LASTEXITCODE -ne 0) { throw "git archive failed" }
     $tarExe = if ($env:SystemRoot) { Join-Path $env:SystemRoot "System32\tar.exe" } else { "tar" } # Windows tar (Git's tar reads C: paths as hosts)
@@ -33,6 +34,18 @@ try {
     if (Test-Path $To) { Remove-Item -Recurse -Force $To }
     New-Item -ItemType Directory -Force $To | Out-Null
     Get-ChildItem $tmp | Copy-Item -Destination $To -Recurse -Force
+    # MANIFEST.txt: the hash of each file with CR removed, so a checkout with CRLF line endings still matches
+    $latin1 = [Text.Encoding]::GetEncoding(28591) # one char per byte
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $root = (Resolve-Path $tmp).Path
+    $manifest = Get-ChildItem $tmp -Recurse -File | ForEach-Object {
+        $rel = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
+        $bytes = $latin1.GetBytes($latin1.GetString([IO.File]::ReadAllBytes($_.FullName)).Replace("`r", ""))
+        $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace("-", "").ToLowerInvariant()
+        "$hash  $rel"
+    }
+    [IO.File]::WriteAllText((Join-Path $To "MANIFEST.txt"), (($manifest | Sort-Object { $_.Substring(66) }) -join "`n") + "`n",
+        (New-Object System.Text.UTF8Encoding $false))
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }

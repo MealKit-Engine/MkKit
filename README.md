@@ -22,7 +22,7 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 Copy a tag into the consumer and add it after the targets it needs:
 
 ```bash
-pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.4.0
+pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.5.0
 ```
 
 ```cmake
@@ -41,6 +41,26 @@ An app's actions are one table (`mkkit::Command`: English name for `tr()`, short
 `commands.menuItem(name)`, the palette and the shortcuts list read the same table, and the user's own keys are kept in
 `shortcuts.txt`. App code never calls `ImGui::IsKeyPressed` for a shortcut; dialog keys are `confirmPressed()`,
 `cancelPressed()` and `digitPressed()`. The suite's shortcuts are in `mkkit::keys`.
+
+The copy carries `MANIFEST.txt`; the host's `ctest` runs `mkkit_vendor_test`, which fails if a file in it was edited,
+added or removed.
+
+## All consumers at once
+
+```bash
+pwsh -NoProfile -File tools/bump_mkkit.ps1 -Ref v0.5.0 -Capture /tmp/mkkit-screens
+```
+
+Copies the tag into every sibling consumer (the engine through its `tools/update_mkkit.ps1`), builds and tests each, and
+says which first screens changed. It commits nothing.
+
+## A new tool
+
+```bash
+pwsh -NoProfile -File tools/new_tool.ps1 -Name MkAnim -To ../MkAnim
+```
+
+Makes a buildable tool from `template/` that already follows the checklist of `docs/TOOL_DESIGN.md` section 6.
 
 While changing the kit and a tool together, configure the tool with `-DMKKIT_DIR=<checkout>`. Don't edit a vendored copy.
 
