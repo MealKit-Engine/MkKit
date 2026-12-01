@@ -15,13 +15,22 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $kit = Split-Path -Parent $PSScriptRoot
-if (-not $Workspace) { $Workspace = Split-Path -Parent $kit }
+if (-not $Workspace) {
+    $Workspace = Split-Path -Parent $kit
+    if ((Split-Path -Leaf $Workspace) -eq "tools") { $Workspace = Split-Path -Parent $Workspace } # grouped workspace: tools/MkKit
+}
+# A consumer: beside the workspace root, or in its tools/ folder
+function Get-ConsumerDir([string]$name) {
+    $dir = Join-Path $Workspace $name
+    if (Test-Path $dir) { return $dir }
+    return Join-Path $Workspace "tools/$name"
+}
 $windows = [bool]$env:SystemRoot
 $os = if ($windows) { "windows" } elseif ($IsMacOS) { "macos" } else { "linux" }
 $ps = (Get-Process -Id $PID).Path
 $apps = [ordered]@{ "MkQA" = "MkQA"; "MkAudio" = "MkAudio"; "MkUI" = "MkUI"; "MkRender" = "MkRender"; "MealKit-Manager" = "MealKitManager"; "MealKit" = "" }
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
-$names = @($apps.Keys | Where-Object { (-not $Only.Count -or $Only -contains $_) -and (Test-Path (Join-Path $Workspace $_)) })
+$names = @($apps.Keys | Where-Object { (-not $Only.Count -or $Only -contains $_) -and (Test-Path (Get-ConsumerDir $_)) })
 if (-not $names.Count) { throw "no consumers found in $Workspace" }
 & git -C $kit rev-parse --verify --quiet "$Ref^{commit}" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "not a git commit: $Ref" }
@@ -30,7 +39,7 @@ function Save-Screens([string]$into) {
     New-Item -ItemType Directory -Force $into | Out-Null
     foreach ($name in $names) {
         if (-not $apps[$name]) { continue }
-        $exe = Join-Path $Workspace "$name/build/$os/bin/$($apps[$name])$(if ($windows) { '.exe' })"
+        $exe = Join-Path (Get-ConsumerDir $name) "build/$os/bin/$($apps[$name])$(if ($windows) { '.exe' })"
         if (-not (Test-Path $exe)) { Write-Host "no capture for $name (not built)"; continue }
         $png = Join-Path (Resolve-Path $into).Path "$name.png"
         & $exe --frames 30 --lang en --capture $png | Out-Null
@@ -41,7 +50,7 @@ function Save-Screens([string]$into) {
 if ($Capture) { Save-Screens (Join-Path $Capture "before") }
 $failed = @()
 foreach ($name in $names) {
-    $repo = Join-Path $Workspace $name
+    $repo = Get-ConsumerDir $name
     Write-Host "== $name"
     if ($name -eq "MealKit") { & $ps -NoProfile -File (Join-Path $repo "tools/update_mkkit.ps1") -From $kit -Ref $Ref }
     else { & $ps -NoProfile -File (Join-Path $kit "tools/vendor.ps1") -To (Join-Path $repo "third_party/mkkit") -Ref $Ref }
