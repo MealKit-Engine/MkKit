@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = "Stop"
 $kit = Split-Path -Parent $PSScriptRoot
 if (-not $ThirdPartyFrom) { $ThirdPartyFrom = Join-Path (Split-Path -Parent $kit) "MkQA" }
-$libraries = "SDL", "imgui", "fluent-icons", "mkcontract"
+$libraries = "SDL", "imgui", "fluent-icons", "pretendard", "mkcontract"
 foreach ($lib in $libraries) {
     if (-not (Test-Path (Join-Path $ThirdPartyFrom "third_party/$lib"))) { throw "$ThirdPartyFrom has no third_party/$lib (-ThirdPartyFrom <a suite tool>)" }
 }
