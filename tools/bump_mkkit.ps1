@@ -28,7 +28,7 @@ function Get-ConsumerDir([string]$name) {
 $windows = [bool]$env:SystemRoot
 $os = if ($windows) { "windows" } elseif ($IsMacOS) { "macos" } else { "linux" }
 $ps = (Get-Process -Id $PID).Path
-$apps = [ordered]@{ "MkQA" = "MkQA"; "MkAudio" = "MkAudio"; "MkUI" = "MkUI"; "MkRender" = "MkRender"; "MealKit-Manager" = "MealKitManager"; "MealKit" = "" }
+$apps = [ordered]@{ "MkQA" = "MkQA"; "MkAudio" = "MkAudio"; "MkUI" = "MkUI"; "MkRender" = "MkRender"; "MkFx" = "MkFx"; "MealKit-Manager" = "MealKitManager"; "MealKit" = "" }
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $names = @($apps.Keys | Where-Object { (-not $Only.Count -or $Only -contains $_) -and (Test-Path (Get-ConsumerDir $_)) })
 if (-not $names.Count) { throw "no consumers found in $Workspace" }
