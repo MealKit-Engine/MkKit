@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# MkKit builds alone with its sibling checkouts (CMakeLists.txt "Standalone"): MealKit-Contract for mkcontract, and MkAudio's
+# Dear ImGui copy for the font test. The window parts (Caption, SdlApp) are built by each tool's own CI.
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows MSVC
+            os: windows-latest
+          - name: Linux Clang
+            os: ubuntu-latest
+            cc: clang
+            cxx: clang++
+          - name: macOS ARM64 Clang
+            os: macos-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: MkKit }
+      - uses: actions/checkout@v7
+        with: { repository: MealKit-Engine/MealKit-Contract, path: MealKit-Contract }
+      - uses: actions/checkout@v7
+        with: { repository: MealKit-Engine/MkAudio, path: MkAudio, sparse-checkout: third_party/imgui }
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # vcvars64 into the job environment (replaces ilammy/msvc-dev-cmd, which still runs on Node 20)
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | Where-Object { $_ -match '^[^=]+=' } | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: macOS packages
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Configure
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.cc }}" ]; then export CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}; fi
+          cmake -S MkKit -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build (kit tests)
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

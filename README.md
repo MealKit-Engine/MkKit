@@ -15,7 +15,7 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 | `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
-| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette`, the ImGui context, the SDL_Renderer window loop, dark title bar |
+| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette`, the ImGui context, the SDL_Renderer window loop, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
 
@@ -61,6 +61,10 @@ pwsh -NoProfile -File tools/new_tool.ps1 -Name MkAnim -To ../MkAnim
 ```
 
 Makes a buildable tool from `template/` that already follows the checklist of `docs/TOOL_DESIGN.md` section 6.
+
+Its app icon comes from the engine's `tools/make_suite_icons.py` (add a color and a symbol there, TOOL_DESIGN section 5), which writes
+`tool/res/<Name>.ico` and `.png`. Then add the `.rc` for Windows, `mkkit_embed_file(<Name> tool/res/<Name>.png kAppIconPng)` and
+`.iconPng = kAppIconPng, .iconPngSize = sizeof(kAppIconPng)` in `runSdlApp`, as MkFx does.
 
 While changing the kit and a tool together, configure the tool with `-DMKKIT_DIR=<checkout>`. Don't edit a vendored copy.
 
