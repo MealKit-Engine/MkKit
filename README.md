@@ -1,7 +1,7 @@
 # MkKit
 
-The shared tool kit of the MealKit suite: the look, widgets, language and window shell that MkQA, MkAudio, MkUI, MkRender, MealKit Manager
-(and later the editor) use, so they behave as one product. The rules it implements are the engine's `docs/TOOL_DESIGN.md`.
+The shared tool kit of the MealKit suite: the look, widgets, language and window shell that MkQA, MkAudio, MkUI, MkRender, MkFx, MealKit Manager
+and the engine editor use, so they behave as one product. The rules it implements are the engine's `docs/TOOL_DESIGN.md`.
 
 ## What's in it
 
@@ -15,14 +15,14 @@ The shared tool kit of the MealKit suite: the look, widgets, language and window
 | `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
-| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette`, the ImGui context, the SDL_Renderer window loop, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
+| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --lang --select --command --palette` (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
 
 Copy a tag into the consumer and add it after the targets it needs:
 
 ```bash
-pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.5.0
+pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.9.1
 ```
 
 ```cmake
@@ -48,7 +48,7 @@ added or removed.
 ## All consumers at once
 
 ```bash
-pwsh -NoProfile -File tools/bump_mkkit.ps1 -Ref v0.5.0 -Capture /tmp/mkkit-screens
+pwsh -NoProfile -File tools/bump_mkkit.ps1 -Ref v0.9.1 -Capture /tmp/mkkit-screens
 ```
 
 Copies the tag into every sibling consumer (the engine through its `tools/update_mkkit.ps1`), builds and tests each, and
@@ -76,4 +76,4 @@ MkKit brings no third-party code. The host's copies must be at these versions (a
 |---|---|
 | SDL | 3.4.18 |
 | Dear ImGui (docking) | 1.92.9b |
-| mkcontract | 0.5.0 or later |
+| mkcontract | 0.5.0 or later (the suite tools carry 0.5.0, MkRender and the engine 0.12.0) |

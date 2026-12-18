@@ -17,5 +17,5 @@ in `shortcuts.txt` in the app's folder), and `--command <name>` / `--palette <te
 
 ## Third-party
 
-SDL3 (zlib), Dear ImGui (MIT), Fluent UI System Icons (MIT), mkcontract (MIT) and MkKit (MIT) in `third_party/`. Change MkKit
+SDL3 (zlib), Dear ImGui (MIT), Fluent UI System Icons (MIT), Pretendard (OFL-1.1), mkcontract (MIT) and MkKit (MIT) in `third_party/`. Change MkKit
 in its own repository, tag, and copy the tag in with its `tools/vendor.ps1 -To third_party/mkkit`; don't edit the copy.
