@@ -14,7 +14,8 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over an app's Korean table, the suite language setting, the missing-line test |
 | `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
 | `List.h` | `listRow`: the picture, name, second line and state row of every list; `rowText` for a row that draws itself |
-| `Projects.h`, `ProjectIcons.h` | `ProjectPicker`: the start screen, the project menu in the menu bar and "Open in"; the icons as SDL_Renderer textures and `launch` (`mkkit_sdl_app`) |
+| `Projects.h`, `ProjectIcons.h` | `ProjectPicker`: the start screen, the project menu in the menu bar and "Open in"; the icons as SDL_Renderer textures (`mkkit_sdl_app`) |
+| `Launch.h` | `launch`: starts another program (`mkkit`) |
 | `StatusBar.h`, `Dialogs.h` | the bottom line of a work screen (unsaved, problems, what is selected); the one "Save the changes?" question |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
@@ -25,7 +26,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 Copy a tag into the consumer and add it after the targets it needs:
 
 ```bash
-pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.10.0
+pwsh -NoProfile -File tools/vendor.ps1 -To ../MkQA/third_party/mkkit -Ref v0.10.1
 ```
 
 ```cmake
@@ -51,7 +52,7 @@ added or removed.
 ## All consumers at once
 
 ```bash
-pwsh -NoProfile -File tools/bump_mkkit.ps1 -Ref v0.10.0 -Capture /tmp/mkkit-screens
+pwsh -NoProfile -File tools/bump_mkkit.ps1 -Ref v0.10.1 -Capture /tmp/mkkit-screens
 ```
 
 Copies the tag into every sibling consumer (the engine through its `tools/update_mkkit.ps1`), builds and tests each, and
