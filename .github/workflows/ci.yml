@@ -5,7 +5,7 @@ on:
   pull_request:
 
 # MkKit builds alone with its sibling checkouts (CMakeLists.txt "Standalone"): MealKit-Contract for mkcontract, and MkAudio's
-# Dear ImGui copy for the font test. The window parts (Caption, SdlApp) are built by each tool's own CI.
+# Dear ImGui and icon font for the tests. The window parts (Caption, SdlApp) are built by each tool's own CI.
 jobs:
   build:
     strategy:
@@ -28,7 +28,12 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: MealKit-Engine/MealKit-Contract, path: MealKit-Contract }
       - uses: actions/checkout@v7
-        with: { repository: MealKit-Engine/MkAudio, path: MkAudio, sparse-checkout: third_party/imgui }
+        with:
+          repository: MealKit-Engine/MkAudio
+          path: MkAudio
+          sparse-checkout: |
+            third_party/imgui
+            third_party/fluent-icons
       - name: MSVC environment
         if: runner.os == 'Windows'
         shell: pwsh

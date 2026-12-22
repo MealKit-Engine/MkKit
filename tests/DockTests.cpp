@@ -97,7 +97,7 @@ void shiftSpace() {
     frames(6);
 }
 std::string read(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(path); // text mode, as Dear ImGui writes it: Windows line endings go away
     return {std::istreambuf_iterator<char>(in), {}};
 }
 
