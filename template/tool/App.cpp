@@ -45,12 +45,12 @@ void App::buildCommands(const std::string& userDir) {
          .keysApply = [this] { return m_listFocused; }},
         {.name = trn("Search"), .chord = kFind,
          .run = [this] {
-             ImGui::SetWindowFocus("###Items");
+             m_shell.dock.show("Items");
              m_focusSearch = true;
          },
          .section = trn("Edit"), .flags = mkkit::kWhileTyping},
-        {.name = trn("Items"), .run = [] { ImGui::SetWindowFocus("###Items"); }, .section = trn("View")},
-        {.name = trn("Item"), .run = [] { ImGui::SetWindowFocus("###Item"); }, .section = trn("View")},
+        {.name = trn("Items"), .run = [this] { m_shell.dock.show("Items"); }, .section = trn("View")},
+        {.name = trn("Item"), .run = [this] { m_shell.dock.show("Item"); }, .section = trn("View")},
     });
 }
 
@@ -64,7 +64,7 @@ void App::frame() {
         }
     });
     drawMenu();
-    const ImGuiID dockspace = ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
+    const ImGuiID dockspace = m_shell.dock.overViewport(0, ImGuiDockNodeFlags_PassthruCentralNode);
     if (!m_layoutDone) layoutDocks(dockspace);
     drawList();
     drawItem();
@@ -78,6 +78,8 @@ void App::layoutDocks(unsigned dockspace) {
     if (ImGui::DockBuilderGetNode(dockspace) && ImGui::DockBuilderGetNode(dockspace)->IsSplitNode() &&
         ImGui::FindWindowSettingsByID(ImHashStr("###Items")))
         return; // imgui.ini has a layout
+    m_shell.dock.reset(); // a maximized panel goes back into the new layout
+    m_shell.dock.openAll();
     ImGui::DockBuilderRemoveNode(dockspace);
     ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dockspace, ImGui::GetMainViewport()->WorkSize);
@@ -104,7 +106,12 @@ void App::drawMenu() {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("View"))) {
-        for (const char* name : {"Command Palette", "Keyboard Shortcuts", "Items", "Item"}) c.menuItem(name);
+        c.menuItem("Command Palette");
+        c.menuItem("Keyboard Shortcuts");
+        ImGui::Separator();
+        m_shell.panelItems({"Items", "Item"});
+        ImGui::Separator();
+        c.menuItem("Maximize Panel", m_shell.dock.maximized());
         ImGui::EndMenu();
     }
     const mkkit::LanguagePick pick = mkkit::languageButton(iconFont, tr("Language"));
@@ -115,7 +122,9 @@ void App::drawMenu() {
 
 void App::drawList() {
     m_listFocused = false;
-    if (ImGui::Begin(panelTitle(kIconList, "Items").c_str())) {
+    bool* open = m_shell.dock.panel("Items"); // nullptr: closed
+    if (!open) return;
+    if (ImGui::Begin(panelTitle(kIconList, "Items").c_str(), open)) {
         m_listFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
         const auto matches = [this](const std::string& name) { return !m_search[0] || name.find(m_search) != std::string::npos; };
         const int shown = static_cast<int>(std::count_if(m_items.begin(), m_items.end(), matches));
@@ -144,7 +153,9 @@ void App::drawList() {
 }
 
 void App::drawItem() {
-    if (ImGui::Begin(panelTitle(kIconInspector, "Item").c_str())) {
+    bool* open = m_shell.dock.panel("Item"); // nullptr: closed
+    if (!open) return;
+    if (ImGui::Begin(panelTitle(kIconInspector, "Item").c_str(), open)) {
         if (!selected()) {
             mkkit::emptyState(tr("Select or add an item."));
         } else {

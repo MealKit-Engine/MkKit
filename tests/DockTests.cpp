@@ -1,0 +1,237 @@
+// Maximizing a panel (Dock.h) with simulated input: what is shown, the layout that comes back, and the layout file on disk.
+#include "mkkit/Fonts.h"
+#include "mkkit/Shell.h"
+
+#include <imgui_internal.h>
+
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+namespace {
+
+int g_failed = 0;
+#define CHECK(x)                                                \
+    do {                                                        \
+        if (!(x)) {                                             \
+            std::printf("  FAIL line %d: %s\n", __LINE__, #x); \
+            ++g_failed;                                         \
+        }                                                       \
+    } while (0)
+
+mkkit::Shell* g_shell = nullptr;
+bool g_view = false;      // nothing docked in the middle
+bool g_float = false;     // a third, undocked panel
+int g_pressed = 0;        // the button in A
+bool g_laidOut = false;
+
+void frame() {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 1.0f / 60.0f;
+    ImGui::NewFrame();
+    g_shell->frame();
+    const ImGuiID id = g_shell->dock.overViewport(0, ImGuiDockNodeFlags_PassthruCentralNode);
+    if (!g_laidOut) {
+        g_laidOut = true;
+        g_shell->dock.reset();
+        ImGui::DockBuilderRemoveNode(id);
+        ImGui::DockBuilderAddNode(id, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(id, ImGui::GetMainViewport()->WorkSize);
+        ImGuiID rest = id;
+        const ImGuiID left = ImGui::DockBuilderSplitNode(rest, ImGuiDir_Left, 0.3f, nullptr, &rest);
+        ImGui::DockBuilderDockWindow("###A", left);
+        if (g_view) rest = ImGui::DockBuilderSplitNode(rest, ImGuiDir_Right, 0.3f, nullptr, &rest);
+        ImGui::DockBuilderDockWindow("###B", rest);
+        ImGui::DockBuilderFinish(id);
+    }
+    if (ImGui::Begin("Panel A###A") && ImGui::Button("press")) ++g_pressed;
+    ImGui::End();
+    if (bool* open = g_shell->dock.panel("B")) {
+        ImGui::Begin("Panel B###B", open);
+        ImGui::End();
+    }
+    if (g_float) {
+        ImGui::SetNextWindowPos(ImVec2(500, 300), ImGuiCond_Once);
+        ImGui::SetNextWindowSize(ImVec2(200, 150), ImGuiCond_Once);
+        ImGui::Begin("Panel C###C");
+        ImGui::End();
+    }
+    ImGui::Render();
+}
+void frames(int n) {
+    while (n-- > 0) frame();
+}
+
+ImGuiWindow* window(const char* name) { return ImGui::FindWindowByName(name); }
+bool shown(const char* name) { return window(name) && window(name)->Active && !window(name)->Hidden && window(name)->DockTabIsVisible; }
+bool fills(const char* name) { return shown(name) && window(name)->Size.x > 990.0f; }
+ImVec2 tabOf(const char* name) {
+    const ImRect r = window(name)->DC.DockTabItemRect;
+    return ImVec2(r.Min.x + 12.0f, (r.Min.y + r.Max.y) * 0.5f);
+}
+void doubleClick(ImVec2 at) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(at.x, at.y);
+    frames(30); // longer than a double click, so the one before doesn't count
+    for (int i = 0; i < 2; ++i) {
+        io.AddMouseButtonEvent(0, true);
+        frames(2);
+        io.AddMouseButtonEvent(0, false);
+        frames(2);
+    }
+    frames(6);
+}
+void shiftSpace() {
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddKeyEvent(ImGuiMod_Shift, true);
+    frame();
+    io.AddKeyEvent(ImGuiKey_Space, true);
+    frames(2);
+    io.AddKeyEvent(ImGuiKey_Space, false);
+    io.AddKeyEvent(ImGuiMod_Shift, false);
+    frames(6);
+}
+std::string read(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+void run(bool view) {
+    g_view = view;
+    g_laidOut = g_float = false;
+    g_pressed = 0;
+    const std::string ini = (std::filesystem::temp_directory_path() / "mkkit_dock_tests.ini").string();
+    std::filesystem::remove(ini);
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    io.DisplaySize = ImVec2(1000, 600);
+    io.IniFilename = ini.c_str();
+    mkkit::loadFonts("");
+    mkkit::Shell shell;
+    g_shell = &shell;
+    shell.setup(nullptr, {}, false, {});
+    frames(6);
+    CHECK(shown("###A") && shown("###B"));
+    const ImVec2 sizeA = window("###A")->Size, sizeB = window("###B")->Size, posB = window("###B")->Pos;
+    const auto asBefore = [&] {
+        const ImGuiWindow &a = *window("###A"), &b = *window("###B");
+        return shown("###A") && shown("###B") && a.Size.x == sizeA.x && a.Size.y == sizeA.y && b.Size.x == sizeB.x && b.Pos.x == posB.x &&
+               !shell.dock.maximized() && io.IniFilename == ini.c_str();
+    };
+
+    // A tab, there and back
+    doubleClick(tabOf("###A"));
+    CHECK(fills("###A") && !shown("###B") && shell.dock.panelMaximized());
+    // The user's layout file has the layout, not the maximized panel, whatever happens now
+    const std::string saved = read(ini);
+    CHECK(!saved.empty() && saved == shell.dock.layoutText() && !io.IniFilename);
+    doubleClick(tabOf("###A"));
+    CHECK(asBefore());
+
+    // The shortcut takes the panel under the mouse, not the focused one, and doesn't press the item that has the keyboard
+    ImGui::SetWindowFocus("###A");
+    io.AddKeyEvent(ImGuiKey_DownArrow, true); // keyboard navigation on
+    frame();
+    io.AddKeyEvent(ImGuiKey_DownArrow, false);
+    frame();
+    io.AddMousePosEvent(posB.x + 40.0f, 300.0f);
+    frames(2);
+    shiftSpace();
+    CHECK(fills("###B") && !shown("###A") && g_pressed == 0);
+    shiftSpace();
+    CHECK(asBefore() && g_pressed == 0);
+
+    // Asking for a hidden panel brings the layout back with that panel in front
+    shell.dock.toggle("###B");
+    frames(8);
+    CHECK(fills("###B"));
+    ImGui::SetWindowFocus("###A");
+    frames(8);
+    CHECK(asBefore() && ImGui::GetCurrentContext()->NavWindow == window("###A"));
+
+    // The maximized panel closed by its tab
+    shell.dock.toggle("###B");
+    frames(8);
+    shell.dock.close("B");
+    frames(6);
+    CHECK(shown("###A") && !shown("###B") && !shell.dock.maximized() && !shell.dock.isOpen("B")); // and stays closed
+    // Opened again: where it was, in front
+    shell.dock.show("B");
+    frames(8);
+    CHECK(asBefore() && ImGui::GetCurrentContext()->NavWindow == window("###B"));
+
+    // The close button on the tab, shown while the mouse is over it; the other panel gets the room
+    const ImRect tab = window("###B")->DC.DockTabItemRect;
+    io.AddMousePosEvent(tab.Max.x - 10.0f, (tab.Min.y + tab.Max.y) * 0.5f);
+    frames(30);
+    io.AddMouseButtonEvent(0, true);
+    frames(2);
+    io.AddMouseButtonEvent(0, false);
+    frames(4);
+    CHECK(!shell.dock.isOpen("B") && !shown("###B"));
+    CHECK(shell.dock.layoutText().find("[MkKit][Panels]\nClosed=B\n") != std::string::npos);
+    // A layout read later: with the line closed, without it open
+    const std::string closedLayout = shell.dock.layoutText();
+    shell.dock.openAll();
+    frames(4);
+    CHECK(shown("###B") && shell.dock.layoutText().find("Closed=") == std::string::npos);
+    const std::string openLayout = shell.dock.layoutText();
+    ImGui::LoadIniSettingsFromMemory(closedLayout.c_str(), closedLayout.size());
+    frames(4);
+    CHECK(!shell.dock.isOpen("B") && !shown("###B"));
+    ImGui::LoadIniSettingsFromMemory(openLayout.c_str(), openLayout.size());
+    frames(6);
+    CHECK(asBefore());
+    // Asked for while another panel is maximized
+    shell.dock.close("B");
+    frames(4);
+    shell.dock.toggle("###A");
+    frames(8);
+    CHECK(fills("###A"));
+    shell.dock.show("B");
+    frames(8);
+    CHECK(asBefore() && ImGui::GetCurrentContext()->NavWindow == window("###B"));
+
+    // A new layout while maximized: the old one isn't read back over it
+    shell.dock.toggle("###A");
+    frames(8);
+    g_laidOut = false;
+    frames(8);
+    CHECK(asBefore());
+
+    // A floating panel's title bar: maximized instead of rolled up, and floating again
+    g_float = true;
+    frames(4);
+    doubleClick(ImVec2(560, 308));
+    CHECK(fills("###C") && !window("###C")->Collapsed);
+    doubleClick(tabOf("###C"));
+    CHECK(asBefore() && !window("###C")->DockIsActive && window("###C")->Size.x == 200.0f && !window("###C")->Collapsed);
+    g_float = false;
+    frames(4);
+
+    if (view) { // the app's own picture in the middle
+        io.AddMousePosEvent(500.0f, 300.0f);
+        frames(2);
+        shiftSpace();
+        CHECK(shell.dock.viewMaximized() && !shell.dock.panelMaximized() && !shown("###A") && !shown("###B"));
+        shiftSpace();
+        CHECK(asBefore());
+    }
+    g_shell = nullptr;
+    ImGui::DestroyContext();
+    std::filesystem::remove(ini);
+}
+
+} // namespace
+
+int main() {
+    run(false);
+    run(true);
+    std::printf(g_failed ? "FAIL: %d\n" : "PASS\n", g_failed);
+    return g_failed ? 1 : 0;
+}
