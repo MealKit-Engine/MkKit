@@ -1,6 +1,8 @@
 // Maximizing a panel (Dock.h) with simulated input: what is shown, the layout that comes back, and the layout file on disk.
+#include "mkkit/Controls.h"
 #include "mkkit/Fonts.h"
 #include "mkkit/Shell.h"
+#include "mkkit/Strings.h"
 
 #include <imgui_internal.h>
 
@@ -227,11 +229,54 @@ void run(bool view) {
     std::filesystem::remove(ini);
 }
 
+// Tooltips of buttons without words: the name of a command shows its key, anything else only its own text
+std::string tooltipText(const char* name, const char* detail) {
+    ImGuiIO& io = ImGui::GetIO();
+    std::string text;
+    for (int i = 0; i < 2; ++i) { // the tooltip window is hidden while it is sized
+        io.DeltaTime = 1.0f / 60.0f;
+        ImGui::NewFrame();
+        ImGui::LogToClipboard();
+        mkkit::nameTooltip(name, detail);
+        ImGui::LogFinish();
+        ImGui::Render();
+        text = ImGui::GetClipboardText();
+    }
+    return text;
+}
+
+void tooltips() {
+    mkkit::setLanguage("en"); // names are compared as they are on screen
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = ImVec2(800, 600);
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    static std::string clipboard;
+    ImGui::GetPlatformIO().Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { clipboard = text; };
+    ImGui::GetPlatformIO().Platform_GetClipboardTextFn = [](ImGuiContext*) { return clipboard.c_str(); };
+    {
+        mkkit::Commands commands;
+        commands.set({{.name = "Save", .chord = mkkit::keys::kSave}, {.name = "Open project...", .chord = mkkit::keys::kOpen}, {.name = "Quit"}});
+        const auto has = [](const std::string& text, const char* part) { return text.find(part) != std::string::npos; };
+        std::string text = tooltipText("Save", "Nothing to save");
+        CHECK(has(text, "Save") && has(text, "Ctrl+S") && has(text, "Nothing to save"));
+        text = tooltipText("Open project\nPicks a folder", nullptr); // both in one string, the command's dots left out
+        CHECK(has(text, "Open project") && has(text, "Ctrl+O") && has(text, "Picks a folder"));
+        CHECK(!has(tooltipText("Quit", nullptr), "+") && !has(tooltipText("Trim", nullptr), "+"));
+        commands.setChord(0, ImGuiMod_Ctrl | ImGuiKey_T); // the user's own key
+        CHECK(has(tooltipText("Save", nullptr), "Ctrl+T"));
+    }
+    CHECK(tooltipText("Save", nullptr).find('+') == std::string::npos); // the table is gone
+    ImGui::DestroyContext();
+}
+
 } // namespace
 
 int main() {
     run(false);
     run(true);
+    tooltips();
     std::printf(g_failed ? "FAIL: %d\n" : "PASS\n", g_failed);
     return g_failed ? 1 : 0;
 }
