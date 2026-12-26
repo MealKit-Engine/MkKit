@@ -2,10 +2,12 @@
 #include "mkkit/FuzzyMatch.h"
 #include "mkkit/KitText.h"
 #include "mkkit/Language.h"
+#include "mkkit/Recovery.h"
 #include "mkkit/StringsTest.h"
 #include "mkkit/UndoStack.h"
 #include "mkkit/Strings.h"
 
+#include <mkcontract/Files.h>
 #include <mkcontract/User.h>
 
 #include <cstdio>
@@ -31,6 +33,111 @@ int g_failed = 0;
             ++g_failed;                                           \
         }                                                         \
     } while (0)
+
+// Unsaved work of sessions that end, crash (the object goes away without close()) and run side by side
+void testRecovery(const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    using mkkit::Recovery;
+    using Files = std::vector<mkkit::RecoveryFile>;
+    const std::string user = mkcontract::utf8Of(root / "app"), project = mkcontract::utf8Of(root / "Game"), other = mkcontract::utf8Of(root / "Other");
+    fs::create_directories(root / "Game/assets");
+    const std::string file = mkcontract::joinPath(project, "assets/a b.fx");
+    mkcontract::writeFile(file, "disk");
+    const auto left = [&] { std::error_code ec; int n = 0; for (fs::recursive_directory_iterator it(root / "app", ec), end; !ec && it != end; ++it) n += it->is_regular_file(); return n; };
+    const double k = Recovery::kSeconds;
+
+    { // a clean end leaves nothing
+        Recovery r;
+        r.open(user, project);
+        CHECK(r.found().empty());
+        CHECK(r.update(1.0, [] { return Files{{"assets/a b.fx", "edit"}}; }));
+        CHECK(left() == 0); // not at once
+        CHECK(r.update(1.0 + k, [] { return Files{{"assets/a b.fx", "edit"}}; }));
+        CHECK(left() == 3);
+        r.close();
+        CHECK(left() == 0);
+    }
+    { // saved: nothing is kept any more
+        Recovery r;
+        r.open(user, project);
+        r.update(1.0, [] { return Files{}; });
+        r.update(1.0 + k, [] { return Files{{"assets/a b.fx", "edit"}}; });
+        r.update(1.0 + 2 * k, [] { return Files{}; });
+        CHECK(left() == 0);
+    }
+    { // a crash after two edits, one of them of a new file
+        Recovery r;
+        r.open(user, project);
+        r.update(1.0, [] { return Files{}; });
+        r.update(1.0 + k, [] { return Files{{"assets/a b.fx", "first"}}; });
+        r.update(1.0 + 2 * k, [] { return Files{{"assets/a b.fx", "second\nline"}, {"assets/new.fx", "new"}}; });
+        CHECK(left() == 4);
+        Recovery second; // another window while this one works
+        second.open(user, project);
+        CHECK(second.found().empty());
+    }
+    {
+        Recovery r;
+        r.open(user, other); // another project isn't asked about it
+        CHECK(r.found().empty());
+        r.open("", project);
+        CHECK(r.found().empty());
+        r.open(user, project);
+        CHECK(r.found().size() == 2 && r.foundTime().size() == 16);
+        if (r.found().size() == 2) {
+            CHECK(r.found()[0].path == "assets/a b.fx" && r.found()[0].text == "second\nline" && !r.found()[0].changed);
+            CHECK(r.found()[1].path == "assets/new.fx" && r.found()[1].text == "new" && !r.found()[1].changed);
+        }
+        r.later();
+        CHECK(r.found().empty() && left() == 4);
+    }
+    mkcontract::writeFile(file, "somebody else's");
+    {
+        Recovery r;
+        r.open(user, project);
+        CHECK(r.found().size() == 2 && r.found()[0].changed && !r.found()[1].changed);
+        const Files taken = r.take();
+        CHECK(taken.size() == 2 && r.found().empty() && left() == 4);
+    } // it crashes again right after
+    {
+        Recovery r;
+        r.open(user, project);
+        const Files taken = r.take();
+        CHECK(taken.size() == 2);
+        r.update(1.0, [&] { return taken; });
+        r.update(1.0 + k, [&] { return taken; });
+        CHECK(left() == 4);
+        r.update(1.0 + 2 * k, [] { return Files{}; }); // saved
+        CHECK(left() == 0);
+        r.update(1.0 + 3 * k, [&] { return taken; });
+    }
+    { // a file cut short is left out, one that was saved after all isn't asked about
+        mkcontract::writeFile(file, "second\nline");
+        for (fs::recursive_directory_iterator it(root / "app"), end; it != end; ++it) {
+            std::string text;
+            if (it->is_regular_file() && it->path().filename() != "lock" && mkcontract::readFile(mkcontract::utf8Of(it->path()), text) && text == "new")
+                mkcontract::writeFile(mkcontract::utf8Of(it->path()), "ne");
+        }
+        Recovery r;
+        r.open(user, project);
+        CHECK(r.found().empty() && left() == 0);
+        r.update(1.0, [] { return Files{}; });
+        r.update(1.0 + k, [] { return Files{{"assets/new.fx", "x"}}; });
+    }
+    {
+        Recovery r;
+        r.open(user, project);
+        CHECK(r.found().size() == 1);
+        r.drop();
+        CHECK(r.found().empty() && left() == 0);
+        // The folder can't be written: said once
+        fs::remove_all(root / "app");
+        mkcontract::writeFile(user, "a file where the folder should be");
+        r.update(1.0, [] { return Files{}; });
+        CHECK(!r.update(1.0 + k, [] { return Files{{"assets/new.fx", "x"}}; }));
+        CHECK(r.update(1.0 + 2 * k, [] { return Files{{"assets/new.fx", "x"}}; }));
+    }
+}
 
 } // namespace
 
@@ -98,6 +205,7 @@ int main() {
     CHECK(mkcontract::editorSetting("language") == "en");
     CHECK(std::strcmp(mkkit::language(), "en") == 0);
 
+    testRecovery(user / "recovery");
     fs::remove_all(user);
     if (g_failed) {
         std::printf("FAIL (%d)\n", g_failed);

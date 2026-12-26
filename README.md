@@ -17,7 +17,8 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `List.h` | `listRow`: the picture, name, second line and state row of every list; `rowText` for a row that draws itself |
 | `Projects.h`, `ProjectIcons.h` | `ProjectPicker`: the start screen, the project menu in the menu bar and "Open in"; the icons as SDL_Renderer textures (`mkkit_sdl_app`) |
 | `Launch.h` | `launch`: starts another program (`mkkit`) |
-| `StatusBar.h`, `Dialogs.h` | the bottom line of a work screen (unsaved, problems, what is selected); the one "Save the changes?" question |
+| `StatusBar.h`, `Dialogs.h` | the bottom line of a work screen (unsaved, problems, what is selected); the one "Save the changes?" question, and "Recover the changes?" after a crash |
+| `Recovery.h` | `Recovery`: keeps unsaved documents in the user's folder every 10 s and finds what a crashed session left (no window) |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
 | `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
