@@ -1,6 +1,6 @@
 # MkKit
 
-The shared tool kit of the MealKit suite: the look, widgets, language and window shell that MkQA, MkAudio, MkUI, MkRender, MkFx, MealKit Manager
+The shared tool kit of the MealKit suite: the look, widgets, language and window shell that MkQA, MkAudio, MkUI, MkRender, MkFx, MkManager
 and the engine editor use, so they behave as one product. The rules it implements are the engine's `docs/TOOL_DESIGN.md`.
 
 ## What's in it

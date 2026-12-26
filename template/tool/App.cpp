@@ -55,7 +55,7 @@ void App::buildCommands(const std::string& userDir) {
 }
 
 void App::frame() {
-    if (languageOverride.empty()) mkkit::followLanguage(); // MealKit Manager or another Mk tool changed the suite language
+    if (languageOverride.empty()) mkkit::followLanguage(); // MkManager or another Mk tool changed the suite language
     // The palette finds the commands and the items
     m_shell.frame([this](const char* query, const mkkit::Palette::Add& add) {
         for (int i = 0; i < static_cast<int>(m_items.size()); ++i) {

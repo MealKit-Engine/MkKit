@@ -1,4 +1,4 @@
-# Copies MkKit into another repository's third_party folder (the Mk tools, MealKit Manager, the editor).
+# Copies MkKit into another repository's third_party folder (the Mk tools, MkManager, the editor).
 #   pwsh -NoProfile -File tools/vendor.ps1 -To <repo>/third_party/mkkit [-Ref v0.1.0]
 #   (Windows: powershell -ExecutionPolicy Bypass -File tools\vendor.ps1 -To ...)
 # - Extracts -Ref (tag/commit, default HEAD) with git archive, so uncommitted edits in this checkout don't go along
