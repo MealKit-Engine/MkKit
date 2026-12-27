@@ -17,11 +17,12 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `List.h` | `listRow`: the picture, name, second line and state row of every list; `rowText` for a row that draws itself |
 | `Projects.h`, `ProjectIcons.h` | `ProjectPicker`: the start screen, the project menu in the menu bar and "Open in"; the icons as SDL_Renderer textures (`mkkit_sdl_app`) |
 | `Launch.h` | `launch`: starts another program (`mkkit`) |
+| `Jobs.h` | background jobs (`mkkit_jobs`, no window): `runProgram` and `Jobs` with progress in bytes, stopping, a queue and the last finished jobs with their output; what a program that runs as a job prints and watches (`MKJOB`, `MKKIT_JOB`) |
 | `StatusBar.h`, `Dialogs.h` | the bottom line of a work screen (unsaved, problems, what is selected); the one "Save the changes?" question, and "Recover the changes?" after a crash |
 | `Recovery.h` | `Recovery`: keeps unsaved documents in the user's folder every 10 s and finds what a crashed session left (no window) |
-| `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job; snapshot undo |
+| `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job, its progress and [Stop]; snapshot undo |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
-| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
+| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --ui-scale <percent> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop with the user's UI scale, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
 
@@ -39,7 +40,7 @@ add_subdirectory(${MKKIT_DIR} ${CMAKE_CURRENT_BINARY_DIR}/mkkit)
 
 Link `mkkit` (and `mkkit_sdl_app` when the app draws with SDL_Renderer; `mytool_imgui` then holds
 `imgui_impl_sdlrenderer3.cpp`), `mkkit_core` in a host without SDL (the engine editor, with `MKKIT_LIBRARY_TYPE OBJECT`),
-or only `mkkit_strings` in data libraries and tests.
+or only `mkkit_strings` in data libraries and tests. `mkkit_jobs` is on its own: link it where programs are run.
 
 ## Commands
 

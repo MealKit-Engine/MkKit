@@ -25,6 +25,9 @@ constexpr Translation kKorean[] = {
     // Search, notices and jobs
     {"Nothing matches", "맞는 것이 없어요"},
     {"%d s", "%d초"},
+    {"Stop", "중지"},
+    {"Stopping...", "멈추는 중..."},
+    {"%d waiting", "%d개 대기 중"},
     {"Hide", "숨기기"},
     {"Copy", "복사"},
     {"File", "파일"},

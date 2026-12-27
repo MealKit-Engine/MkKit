@@ -4,13 +4,14 @@
 #   MKKIT_IMGUI_TARGET    the host's Dear ImGui library (with the SDL3 backend and SDL3); without it only mkkit_strings
 # Targets:
 #   mkkit_strings         string tables, the suite language, fuzzy matching (no window, for data libraries and tests)
+#   mkkit_jobs            background jobs: running programs, progress, stop, queue (no window, built only where linked)
 #   mkkit_core            theme, fonts, widgets, commands and palette (Dear ImGui)
 #   mkkit                 mkkit_core plus the title bar and the Dear ImGui context (SDL3)
 #   mkkit_sdl_app         the window and frame loop of apps on SDL_Renderer (also needs imgui_impl_sdlrenderer3)
 # Functions: mkkit_embed_file(<target> <file> <symbol>) (cmake/EmbedFile.cmake), for the app icon PNG
 # Standalone (the kit's own tests): cmake -S . -B build/linux -G Ninja && cmake --build build/linux && ctest --test-dir build/linux
 cmake_minimum_required(VERSION 3.25)
-project(mkkit VERSION 0.14.0 LANGUAGES CXX)
+project(mkkit VERSION 0.15.0 LANGUAGES CXX)
 
 option(MKKIT_BUILD_TESTS "Build MkKit tests" ${PROJECT_IS_TOP_LEVEL})
 set(MKKIT_IMGUI_VERSION "1.92.9b")
@@ -45,7 +46,13 @@ add_library(mkkit_strings ${MKKIT_LIBRARY_TYPE}
 target_include_directories(mkkit_strings PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(mkkit_strings PUBLIC cxx_std_20)
 target_link_libraries(mkkit_strings PUBLIC mkcontract)
-set(mkkit_targets mkkit_strings)
+set(mkkit_targets mkkit_strings mkkit_jobs)
+
+find_package(Threads REQUIRED)
+add_library(mkkit_jobs STATIC EXCLUDE_FROM_ALL include/mkkit/Jobs.h src/Jobs.cpp src/Process.cpp)
+target_include_directories(mkkit_jobs PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(mkkit_jobs PUBLIC cxx_std_20)
+target_link_libraries(mkkit_jobs PUBLIC mkcontract Threads::Threads)
 
 if(MKKIT_IMGUI_TARGET)
     # Every suite app uses the same Dear ImGui (README "Versions the host provides")
@@ -124,6 +131,16 @@ if(MKKIT_BUILD_TESTS)
         target_compile_definitions(mkkit_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif()
     add_test(NAME mkkit_tests COMMAND mkkit_tests)
+
+    # The test runs itself as the other program
+    add_executable(mkkit_job_tests tests/JobTests.cpp)
+    target_link_libraries(mkkit_job_tests PRIVATE mkkit_jobs)
+    if(MSVC)
+        target_compile_options(mkkit_job_tests PRIVATE /W4 /permissive- /utf-8)
+        target_compile_definitions(mkkit_job_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endif()
+    add_test(NAME mkkit_job_tests COMMAND mkkit_job_tests)
+    set_tests_properties(mkkit_job_tests PROPERTIES TIMEOUT 60)
 
     # The fonts need Dear ImGui: a sibling tool's copy (its core sources only, no window)
     set(MKKIT_TEST_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../MkAudio/third_party/imgui" CACHE PATH "Dear ImGui sources for the font test")
