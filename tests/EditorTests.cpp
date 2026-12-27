@@ -196,9 +196,10 @@ void timeline() {
     CHECK(look == 0.0f);
     screen.drag(300.0f, 50.0f, 355.0f, 50.0f);
     CHECK(taken == 1 && end == 1.25f); // on a quarter
-    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    const ImGuiKey ctrl = ImGui::GetIO().ConfigMacOSXBehaviors ? ImGuiMod_Super : ImGuiMod_Ctrl; // Dear ImGui swaps Cmd and Ctrl on macOS
+    ImGui::GetIO().AddKeyEvent(ctrl, true);
     screen.drag(350.0f, 50.0f, 362.0f, 50.0f);
-    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    ImGui::GetIO().AddKeyEvent(ctrl, false);
     CHECK(near(end, 1.31f, 1e-3f)); // free
 }
 

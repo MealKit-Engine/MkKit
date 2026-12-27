@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
     CHECK(run("none").output.find(".zip") != std::string::npos);
     CHECK(zips(root) == count + 2);
     fs::create_directories(root / "pending-1");
-    std::ofstream(root / "pending-1" / "crash.part") << "signal = 11\n";
+    std::ofstream(root / "pending-1" / "crash.part", std::ios::binary) << "signal = 11\n";
     CHECK(run("none").output.empty());
     fs::last_write_time(root / "pending-1" / "crash.part", fs::file_time_type::clock::now() - std::chrono::minutes(1));
     CHECK(content(run("none").output).find("signal = 11\n") != std::string::npos);
