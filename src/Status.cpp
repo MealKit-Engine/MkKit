@@ -5,7 +5,7 @@
 #include "mkkit/Strings.h"
 #include "mkkit/Style.h"
 
-#include <imgui_internal.h> // BringWindowToDisplayFront
+#include <imgui_internal.h> // BringWindowToDisplayFront, the line's text offset
 
 #include <algorithm>
 
@@ -18,12 +18,15 @@ constexpr const char* kIconStop = "\xEF\x9C\xAA";  // stop
 constexpr double kSuccessSeconds = 4.0;
 constexpr std::size_t kMost = 5;
 
+// How far below the top of this line its text is drawn (AlignTextToFramePadding): what is drawn beside text goes down as far
+float textOffset() { return ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset; }
+
 } // namespace
 
 void spinner() {
     const float size = ImGui::GetTextLineHeight();
     const ImVec2 pos = ImGui::GetCursorScreenPos();
-    const ImVec2 center(pos.x + size * 0.5f, pos.y + size * 0.5f);
+    const ImVec2 center(pos.x + size * 0.5f, pos.y + textOffset() + size * 0.5f);
     const float start = static_cast<float>(ImGui::GetTime()) * 6.0f;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PathArcTo(center, size * 0.38f, start, start + 4.2f, 16);
@@ -51,7 +54,7 @@ bool jobLine(const JobLine& line) {
         ImGui::SameLine();
         const float text = ImGui::GetTextLineHeight(), width = text * 9.0f, thick = text * 0.3f;
         const ImVec2 at = ImGui::GetCursorScreenPos();
-        const float y = at.y + (text - thick) * 0.5f;
+        const float y = at.y + textOffset() + (text - thick) * 0.5f;
         ImDrawList* draw = ImGui::GetWindowDrawList();
         draw->AddRectFilled(ImVec2(at.x, y), ImVec2(at.x + width, y + thick), ImGui::GetColorU32(gray(6)), thick * 0.5f);
         if (ratio > 0.0f) draw->AddRectFilled(ImVec2(at.x, y), ImVec2(at.x + width * ratio, y + thick), ImGui::GetColorU32(accent()), thick * 0.5f);
