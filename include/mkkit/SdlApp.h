@@ -37,6 +37,7 @@ struct SdlAppHooks {
     std::function<void()> requestQuit;                // close button or quit event; default: leave
     std::function<bool()> done;                       // asked after each frame was built; true: leave
     std::function<void(double)> frame;                // builds the screen; the argument is seconds since the last one
+    std::function<float()> uiScale;                   // the user's scale (clampUiScale), asked before each frame; default 1
     std::function<std::string()> title;               // the window title when it changes
     std::function<void()> stop;                       // before the backends shut down
 };

@@ -51,6 +51,7 @@ int runSdlApp(const SdlAppDesc& desc, const CommonArgs& args, const SdlAppHooks&
     constexpr unsigned gutter = tokens::kGray[1];
     Uint64 last = SDL_GetPerformanceCounter();
     std::string shownTitle;
+    float shownScale = scale; // createContext applied it
     long frame = 0;
     bool running = true;
     const auto quit = [&] {
@@ -74,6 +75,11 @@ int runSdlApp(const SdlAppDesc& desc, const CommonArgs& args, const SdlAppHooks&
         const double dt = static_cast<double>(now - last) / static_cast<double>(SDL_GetPerformanceFrequency());
         last = now;
 
+        const float wanted = scale * (args.uiScale > 0.0f ? args.uiScale : hooks.uiScale ? clampUiScale(hooks.uiScale()) : 1.0f);
+        if (wanted != shownScale) {
+            applyStyle(wanted, desc.screen);
+            shownScale = wanted;
+        }
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         args.sendInputs(frame);
