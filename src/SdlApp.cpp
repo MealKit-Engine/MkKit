@@ -1,6 +1,7 @@
 #include "mkkit/SdlApp.h"
 
 #include "mkkit/Caption.h"
+#include "mkkit/Crash.h"
 #include "mkkit/Tokens.h"
 
 #include <imgui.h>
@@ -10,6 +11,7 @@
 namespace mkkit {
 
 int runSdlApp(const SdlAppDesc& desc, const CommonArgs& args, const SdlAppHooks& hooks) {
+    const std::string crashReport = desc.layoutName ? installCrashReports(desc.title, desc.version, args.userDir(desc.layoutName)) : std::string();
 #if defined(__linux__)
     // Prefer X11/XWayland on Linux, matching MkRender's Vulkan surface and giving window
     // managers a consistent native decoration path on Wayland desktops, while keeping Wayland fallback.
@@ -45,7 +47,7 @@ int runSdlApp(const SdlAppDesc& desc, const CommonArgs& args, const SdlAppHooks&
     const Fonts& fonts = createContext(context);
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);
     ImGui_ImplSDLRenderer3_Init(renderer);
-    if (hooks.start) hooks.start({window, renderer, fonts.icons});
+    if (hooks.start) hooks.start({window, renderer, fonts.icons, crashReport});
 
     ImGuiIO& io = ImGui::GetIO();
     constexpr unsigned gutter = tokens::kGray[1];

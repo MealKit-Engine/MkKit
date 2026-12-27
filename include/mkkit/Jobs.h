@@ -61,6 +61,7 @@ enum class StopMode {
 
 struct RunOptions {
     StopMode stop = StopMode::None;
+    unsigned timeoutSeconds = 0;                                      // with StopMode::Kill: ended when it takes longer; 0: no limit
     std::function<bool()> stopRequested;                              // asked about 20 times a second
     std::function<void(const JobProgress&)> progress;
     std::function<bool(const std::string& line, JobProgress&)> readProgress; // a program that shows progress its own way (git): true when the line was one
@@ -70,6 +71,7 @@ struct RunOptions {
 struct RunResult {
     int exitCode = -1;    // -1 when it couldn't be started: output says why
     bool stopped = false; // it ended because it was asked to
+    bool timedOut = false; // it was ended because it ran past timeoutSeconds
     std::string output;   // stdout and stderr; of a line rewritten with CR only its last state
 };
 // Runs a program to its end on this thread, without a console window and with no input
@@ -85,6 +87,7 @@ struct JobSpec {
     std::string label;             // what the user sees
     std::vector<std::string> args;
     StopMode stop = StopMode::None;
+    unsigned timeoutSeconds = 0;   // with StopMode::Kill: ended when it takes longer; 0: no limit
     std::string key;               // the app's own name for what this does ("engine 0.9.4"), to find it and to start it again
     std::string after;             // key of a job this one needs: dropped from the queue when that one doesn't succeed
     bool quiet = false;            // the app's own errand: not in the list of finished jobs
@@ -107,7 +110,7 @@ public:
     static constexpr std::size_t kMostRecords = 20, kMostOutput = 64 * 1024;
 
     Jobs() = default;
-    ~Jobs(); // lets the running job finish; the waiting ones are dropped
+    ~Jobs(); // lets the running job finish (call stop() before to end it instead); the waiting ones are dropped
     Jobs(const Jobs&) = delete;
     Jobs& operator=(const Jobs&) = delete;
 
@@ -131,6 +134,8 @@ public:
     int exitCode() const { return m_result.exitCode; }          // when it is finished, like the next two
     const std::string& output() const { return m_result.output; }
     bool stopped() const { return m_result.stopped; }
+    bool timedOut() const { return m_result.timedOut; }
+    unsigned timeoutSeconds() const { return m_spec.timeoutSeconds; }
 
     const std::vector<JobSpec>& waiting() const { return m_waiting; }
     bool isWaiting(const std::string& key) const;

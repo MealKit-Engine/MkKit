@@ -5,7 +5,7 @@ on:
   pull_request:
 
 # MkKit builds alone with its sibling checkouts (CMakeLists.txt "Standalone"): MealKit-Contract for mkcontract, and MkAudio's
-# Dear ImGui and icon font for the tests. The window parts (Caption, SdlApp) are built by each tool's own CI.
+# Dear ImGui and icon font and MkRender's imnodes for the tests. The window parts (Caption, SdlApp) are built by each tool's own CI.
 jobs:
   build:
     strategy:
@@ -34,6 +34,11 @@ jobs:
           sparse-checkout: |
             third_party/imgui
             third_party/fluent-icons
+      - uses: actions/checkout@v7
+        with:
+          repository: MealKit-Engine/MkRender
+          path: MkRender
+          sparse-checkout: third_party/imnodes
       - name: MSVC environment
         if: runner.os == 'Windows'
         shell: pwsh

@@ -6,6 +6,7 @@
 #include "mkkit/StringsTest.h"
 #include "mkkit/UndoStack.h"
 #include "mkkit/Strings.h"
+#include "mkkit/TextChange.h"
 
 #include <mkcontract/Files.h>
 #include <mkcontract/User.h>
@@ -182,6 +183,43 @@ int main() {
         CHECK(history.step(true, now) && now == 4);
         CHECK(history.step(true, now) && now == 2);
         CHECK(!history.canStep(true));
+    }
+    // Names of the steps: given, or asked for once and kept over undo and redo
+    {
+        int asked = 0;
+        const auto describe = [&](int before, int after) { return ++asked, std::to_string(before) + ">" + std::to_string(after); };
+        using Names = std::vector<std::string>;
+        mkkit::History<int> history;
+        int now = 5;
+        history.push(1);
+        history.push(2, "given");
+        history.push(3);
+        CHECK(history.names(now, describe) == (Names{"1>2", "given", "3>5"}) && asked == 2);
+        now = 6; // the newest one goes on
+        CHECK(history.names(now, describe) == (Names{"1>2", "given", "3>6"}) && asked == 3);
+        CHECK(history.step(true, now) && history.step(true, now) && now == 2 && history.steps(true) == 1 && history.steps(false) == 2);
+        CHECK(history.names(now, describe) == (Names{"1>2", "given", "3>6"}));
+        asked = 0;
+        CHECK(history.names(now, describe).size() == 3 && asked == 0);
+        CHECK(history.step(false, now) && now == 3 && history.names(now, describe) == (Names{"1>2", "given", "3>6"}));
+        history.push(3);
+        CHECK(history.steps(false) == 0);
+    }
+    // What an edit did
+    {
+        using mkkit::describeTextChange;
+        const std::string ui = "board a\n  frame panel\n    pos 0 0\n    radius 16\n  end\n";
+        CHECK(describeTextChange(ui, ui).empty());
+        CHECK(describeTextChange(ui, "board a\n  frame panel\n    pos 0 0\n    radius 20\n  end\n") == "panel: radius 16 \xE2\x86\x92 20");
+        CHECK(describeTextChange(ui, "board a\n  frame panel\n    pos 0 0\n    radius 16\n    gap 4\n  end\n") == "panel: + gap 4");
+        CHECK(describeTextChange(ui, "board a\n") == "a: - frame panel  (4 lines)");
+        CHECK(describeTextChange(ui, "board b\n  frame panel\n    pos 0 0\n    radius 16\n  end\n") == "board a \xE2\x86\x92 b");
+        CHECK(describeTextChange("event hit\nvolume 1\n", "event hit\nvolume 0.5\npitch 2\n", {"event"}) == "hit: volume 1 \xE2\x86\x92 0.5  (2 lines)");
+        // A header written anew is no news beside a real change, and still is one alone
+        CHECK(describeTextChange("event hit\nvolume 1\n", "# Written by a tool\n@format x 2\n\nevent hit\nvolume 2\n", {"event"}) == "hit: volume 1 \xE2\x86\x92 2");
+        CHECK(describeTextChange("# a\n", "# b\n") == "# a \xE2\x86\x92 b");
+        CHECK(describeTextChange("", "event hit\n", {"event"}) == "+ event hit" && !describeTextChange("a\n", "a\n\n").empty());
+        CHECK(mkkit::shortText("\xEA\xB0\x80\xEB\x82\x98\xEB\x8B\xA4", 8) == "\xEA\xB0\x80..." && mkkit::shortText("abc", 3) == "abc");
     }
     // Every text the kit shows has its Korean line
     CHECK(mkkit::checkStrings(MKKIT_SOURCE_DIR, &mkkit::hasKitText, 15) == 0);
