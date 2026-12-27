@@ -1,6 +1,7 @@
 // Maximizing a panel (Dock.h) with simulated input: what is shown, the layout that comes back, and the layout file on disk.
 #include "mkkit/Controls.h"
 #include "mkkit/Fonts.h"
+#include "mkkit/HistoryPanel.h"
 #include "mkkit/Shell.h"
 #include "mkkit/Strings.h"
 
@@ -12,6 +13,8 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -29,6 +32,8 @@ bool g_view = false;      // nothing docked in the middle
 bool g_float = false;     // a third, undocked panel
 int g_pressed = 0;        // the button in A
 bool g_laidOut = false;
+bool g_history = false;   // the history panel, which the layout doesn't know
+int g_steps = 0;          // what it returned
 
 void frame() {
     ImGuiIO& io = ImGui::GetIO();
@@ -55,6 +60,7 @@ void frame() {
         ImGui::Begin("Panel B###B", open);
         ImGui::End();
     }
+    if (g_history) g_steps += mkkit::historyPanel(g_shell->dock, "B", 1, [] { return std::vector<std::string>{"one", "two"}; });
     if (g_float) {
         ImGui::SetNextWindowPos(ImVec2(500, 300), ImGuiCond_Once);
         ImGui::SetNextWindowSize(ImVec2(200, 150), ImGuiCond_Once);
@@ -229,6 +235,42 @@ void run(bool view) {
     std::filesystem::remove(ini);
 }
 
+// The history panel in a layout from before the app had it: a tab behind the panel beside, and a click on a step
+void history() {
+    g_view = g_laidOut = g_float = false;
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    io.DisplaySize = ImVec2(1000, 600);
+    io.IniFilename = nullptr;
+    mkkit::loadFonts("");
+    mkkit::Shell shell;
+    g_shell = &shell;
+    shell.setup(nullptr, {}, false, {});
+    frames(6);
+    g_history = true;
+    frames(6);
+    CHECK(window("###History") && window("###History")->DockId == window("###B")->DockId && shown("###B") && !shown("###History"));
+    shell.dock.show("History");
+    frames(6);
+    CHECK(shown("###History") && !shown("###B") && g_steps == 0);
+    const auto row = [&](int i) {
+        const ImGuiWindow& w = *window("###History");
+        io.AddMousePosEvent(w.WorkRect.Min.x + 20.0f, w.WorkRect.Min.y + (static_cast<float>(i) + 0.5f) * ImGui::GetTextLineHeightWithSpacing());
+        frames(2);
+        io.AddMouseButtonEvent(0, true);
+        frame();
+        io.AddMouseButtonEvent(0, false);
+        frames(2);
+        return std::exchange(g_steps, 0);
+    };
+    CHECK(row(0) == -1 && row(1) == 0 && row(2) == 1); // start, where it is, the undone one
+    g_history = false;
+    g_shell = nullptr;
+    ImGui::DestroyContext();
+}
+
 // Tooltips of buttons without words: the name of a command shows its key, anything else only its own text
 std::string tooltipText(const char* name, const char* detail) {
     ImGuiIO& io = ImGui::GetIO();
@@ -277,6 +319,7 @@ int main() {
     run(false);
     run(true);
     tooltips();
+    history();
     std::printf(g_failed ? "FAIL: %d\n" : "PASS\n", g_failed);
     return g_failed ? 1 : 0;
 }

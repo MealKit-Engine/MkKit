@@ -137,7 +137,16 @@ void testProgram(const fs::path& root) {
     kill.stop = StopMode::Kill;
     kill.stopRequested = [&] { return std::chrono::steady_clock::now() - begin > std::chrono::milliseconds(500); };
     const RunResult killed = runProgram({g_self, "--child", "deaf", mkcontract::utf8Of(late)}, kill);
-    CHECK(killed.stopped && killed.exitCode != 0 && killed.output.find("begun") == 0);
+    CHECK(killed.stopped && !killed.timedOut && killed.exitCode != 0 && killed.output.find("begun") == 0);
+
+    // So does the time limit, and one that is kept changes nothing
+    RunOptions limit;
+    limit.stop = StopMode::Kill;
+    limit.timeoutSeconds = 1;
+    const RunResult slow = runProgram({g_self, "--child", "deaf", mkcontract::utf8Of(late)}, limit);
+    CHECK(slow.timedOut && !slow.stopped && slow.exitCode != 0 && slow.output.find("begun") == 0);
+    const RunResult quick = runProgram({g_self, "--child", "5"}, limit);
+    CHECK(!quick.timedOut && !quick.stopped && quick.exitCode == 5);
 }
 
 void testJobs(const fs::path& root) {
@@ -179,6 +188,13 @@ void testJobs(const fs::path& root) {
     CHECK(!jobs.isWaiting("tool") && jobs.waiting().size() == 1);
     CHECK(jobs.startNext() && jobs.key() == "other" && !jobs.startNext());
     CHECK(finish(jobs));
+
+    // A job past its limit failed, and the next one runs
+    JobSpec slow = spec("polite", "slow", StopMode::Kill);
+    slow.timeoutSeconds = 1;
+    slow.quiet = true;
+    jobs.enqueue(slow);
+    CHECK(finish(jobs) && jobs.timedOut() && !jobs.stopped() && jobs.exitCode() != 0);
 
     // The list: newest first, without the quiet ones, and there again next time
     JobSpec quiet = spec("0");

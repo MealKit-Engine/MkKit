@@ -97,6 +97,14 @@ private:
     bool m_cr = false;
 };
 
+// Whether the program has to end: somebody asked, or it ran too long
+bool endNow(const RunOptions& options, Clock::time_point startedAt, RunResult& result) {
+    if (options.stop == StopMode::None) return false;
+    if (options.stopRequested && options.stopRequested()) return true;
+    result.timedOut = options.stop == StopMode::Kill && options.timeoutSeconds > 0 && Clock::now() - startedAt >= std::chrono::seconds(options.timeoutSeconds);
+    return result.timedOut;
+}
+
 // The file whose existence asks the program to stop
 class StopFile {
 public:
@@ -243,6 +251,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
     ResumeThread(process.hThread);
     CloseHandle(process.hThread);
 
+    const Clock::time_point startedAt = Clock::now();
     OutputReader reader(options, result.output);
     char buffer[8192];
     bool open = true, exited = false, asked = false;
@@ -264,7 +273,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
         }
         if (exited && !got && (!open || Clock::now() - exitedAt > kLeftBehind)) break;
         if (exited && !got) Sleep(10);
-        if (!asked && !exited && options.stop != StopMode::None && !reader.committed && options.stopRequested && options.stopRequested()) {
+        if (!asked && !exited && !reader.committed && endNow(options, startedAt, result)) {
             asked = true;
             if (options.stop == StopMode::Ask) stopFile.create();
             else if (grouped) TerminateJobObject(group, 1);
@@ -275,7 +284,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
     DWORD code = 0;
     GetExitCodeProcess(process.hProcess, &code);
     result.exitCode = static_cast<int>(code);
-    result.stopped = asked && result.exitCode != 0;
+    result.stopped = asked && !result.timedOut && result.exitCode != 0;
     CloseHandle(read);
     CloseHandle(process.hProcess);
     if (group) CloseHandle(group);
@@ -335,6 +344,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
         return result;
     }
 
+    const Clock::time_point startedAt = Clock::now();
     OutputReader reader(options, result.output);
     char buffer[8192];
     bool open = true, exited = false, asked = false, killed = false;
@@ -369,7 +379,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
         // What was told to end gets its time to do so; a daemon left behind by a program that ended by itself isn't waited for
         if (exited && !open) break;
         if (exited && !got && now - exitedAt > kLeftBehind && (!killing || killed)) break;
-        if (!asked && !exited && options.stop != StopMode::None && !reader.committed && options.stopRequested && options.stopRequested()) {
+        if (!asked && !exited && !reader.committed && endNow(options, startedAt, result)) {
             asked = true;
             askedAt = now;
             if (options.stop == StopMode::Ask) stopFile.create();
@@ -379,7 +389,7 @@ RunResult runProgram(const std::vector<std::string>& args, const RunOptions& opt
     reader.finish();
     close(ends[0]);
     result.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
-    result.stopped = asked && result.exitCode != 0;
+    result.stopped = asked && !result.timedOut && result.exitCode != 0;
     return result;
 }
 

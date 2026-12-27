@@ -1,6 +1,7 @@
 #include "mkkit/Status.h"
 
 #include "mkkit/Controls.h"
+#include "mkkit/Crash.h"
 #include "mkkit/KitText.h"
 #include "mkkit/Strings.h"
 #include "mkkit/Style.h"
@@ -76,6 +77,7 @@ bool jobLine(const JobLine& line) {
 
 void Notices::add(std::string text, bool failed, std::function<void()> open) {
     expire();
+    crashLog(text, failed ? CrashLog::Warning : CrashLog::Info);
     if (m_notices.size() >= kMost) m_notices.erase(m_notices.begin());
     m_notices.push_back({std::move(text), ImGui::GetTime(), failed, false, false, std::move(open)});
 }

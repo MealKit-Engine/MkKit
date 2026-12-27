@@ -107,6 +107,7 @@ bool Jobs::start(JobSpec spec) {
 void Jobs::run() {
     RunOptions options;
     options.stop = m_spec.stop;
+    options.timeoutSeconds = m_spec.timeoutSeconds;
     options.stopRequested = [this] { return m_stop.load(); };
     options.commit = [this] { m_committed = true; };
     options.readProgress = m_spec.readProgress;
