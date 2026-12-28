@@ -18,6 +18,7 @@ namespace {
 using mkcontract::AssetUse;
 
 constexpr const char* kIconRename = "\xEF\x8F\x9D"; // edit
+constexpr const char* kIconUses = "\xEF\x9A\x8F";   // search
 constexpr const char* kIconCancel = "\xEF\x8D\xA9"; // dismiss
 constexpr double kTypingPause = 0.3;                // seconds after the last key until the project is read
 constexpr float kMostRows = 14.0f;
@@ -35,6 +36,12 @@ void AssetRename::open(const std::string& project, const std::string& asset, boo
 }
 void AssetRename::openUses(const std::string& project, const std::string& asset) { open(project, asset, false); }
 void AssetRename::openRename(const std::string& project, const std::string& asset) { open(project, asset, true); }
+
+void AssetRename::menuItems(const std::string& project, const std::string& asset, bool iconFont) {
+    const auto item = [&](const char* glyph, const char* name) { return ImGui::MenuItem(iconFont ? (std::string(glyph) + "  " + name).c_str() : name); };
+    if (item(kIconUses, kitText(trn("Where it is used")))) openUses(project, asset);
+    if (item(kIconRename, kitText(trn("Rename or move...")))) openRename(project, asset);
+}
 
 void AssetRename::look() {
     m_changed = -1.0;

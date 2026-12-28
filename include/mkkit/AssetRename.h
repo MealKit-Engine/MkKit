@@ -14,6 +14,8 @@ public:
     void openUses(const std::string& project, const std::string& asset);
     void openRename(const std::string& project, const std::string& asset);
     bool isOpen() const { return m_open; }
+    // The two items of an asset's context menu, which open the window
+    void menuItems(const std::string& project, const std::string& asset, bool iconFont);
 
     struct Result {
         enum class Kind {
