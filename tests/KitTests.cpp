@@ -1,4 +1,4 @@
-// The parts of MkKit that work without a window: the string tables and the suite language setting.
+// The parts of MkKit that work without a window: the language files and the suite language setting.
 #include "mkkit/FuzzyMatch.h"
 #include "mkkit/KitText.h"
 #include "mkkit/Language.h"
@@ -18,10 +18,6 @@
 
 namespace app {
 MKKIT_APP_STRINGS
-namespace {
-constexpr mkkit::Translation kKorean[] = {{"Save", "저장"}, {"%d files", "파일 %d개"}, {"Save", "second line"}};
-}
-const mkkit::Strings kStrings(kKorean);
 } // namespace app
 
 namespace {
@@ -34,6 +30,80 @@ int g_failed = 0;
             ++g_failed;                                           \
         }                                                         \
     } while (0)
+
+// Language files of an app, the kit and the user's packs, and the language of the first start
+void testStrings(const std::filesystem::path& user) {
+    namespace fs = std::filesystem;
+    const std::string own = mkcontract::utf8Of(user / "app/strings"), kit = own + "/mkkit", packs = mkcontract::utf8Of(user / "languages");
+    fs::create_directories(user / "app/strings/mkkit");
+    fs::create_directories(user / "languages");
+    const auto write = [](const std::string& folder, const char* name, const std::string& text) { CHECK(mkcontract::writeFile(folder + "/" + name, text)); };
+    write(own, "ko.txt",
+          "\xEF\xBB\xBF# comment\r\n#name = 한국어\r\nSave = 저장\r\n%d files = 파일 %d개\r\n\r\nSave = second line\r\nno translation here\r\n"
+          "Off \\= 0 = 0 = 끔\r\nTwo\\nlines\\\\ = 두\\n줄\\\\\r\n\\#1 = 1번\r\n%s of %d = %d의 %s\r\n%.1f m = %.0f미터\r\nEmpty = \r\n%d%% done = %d%% 됨\r\n#name = late\r\nLast = 끝");
+    write(own, "en.txt", "Save = no file for English\n");
+    write(own, "notes.md", "Save = no language\n");
+    write(own, "1x.txt", "Save = no language code\n");
+    write(kit, "ko.txt", "#name = kit\nSave = kit\nOK = 확인\n");
+    write(kit, "ja.txt", "OK = はい\n");
+    write(packs, "ko.txt", "Open = 열기\nSave = pack\n");
+    write(packs, "pt-BR.txt", "#name = Português\nSave = Salvar\n");
+    mkkit::loadStrings({own, kit, packs, own + "/not there", ""});
+
+    const auto& all = mkkit::languages();
+    CHECK(all.size() == 4 && all[0].code == "ja" && all[0].name == "ja" && all[1].code == "ko" && all[1].name == "한국어" && all[2].name == "Português" && all[3].code == "en");
+    const std::vector<std::string> problems = {"ko.txt:6: a second line for \"Save\"", "ko.txt:7: no \" = \"", "ko.txt:11: other printf formats than \"%s of %d\"",
+                                               "ko.txt:13: no translation of \"Empty\""};
+    CHECK(mkkit::stringProblems() == problems);
+
+    CHECK(app::setLanguage("ko") && std::strcmp(app::language(), "ko") == 0);
+    const auto shows = [](const char* english, const char* text) { return std::strcmp(app::tr(english), text) == 0; };
+    CHECK(shows("Save", "저장") && shows("OK", "확인") && shows("Open", "열기") && shows("Last", "끝")); // the app's, the kit's, the pack's
+    CHECK(shows("Off = 0", "0 = 끔") && shows("Two\nlines\\", "두\n줄\\") && shows("#1", "1번"));
+    CHECK(shows("%s of %d", "%s of %d") && shows("Empty", "Empty") && shows("Quit", "Quit"));
+    CHECK(app::trf("%d files", 3) == "파일 3개" && app::trf("%.1f m", 2.0) == "2미터" && app::trf("%d%% done", 5) == "5% 됨");
+    CHECK(app::hasTranslation("OK") == false && !app::hasTranslation("Quit")); // pt-BR has no OK
+    CHECK(app::setLanguage("pt-BR") && shows("Save", "Salvar") && shows("OK", "OK"));
+    CHECK(!app::setLanguage("fr") && std::strcmp(app::language(), "en") == 0 && shows("Save", "Save"));
+    CHECK(app::setLanguage("en"));
+
+    using mkkit::matchLanguage;
+    CHECK(matchLanguage({"ko-KR", "en-US"}) == "ko" && matchLanguage({"en-US", "ko-KR"}) == "en" && matchLanguage({"fr-FR", "KO_kr"}) == "ko");
+    CHECK(matchLanguage({"pt"}) == "pt-BR" && matchLanguage({"pt-BR"}) == "pt-BR" && matchLanguage({"pt-PT", "ja-Jpan-JP"}) == "ja");
+    CHECK(matchLanguage({}) == "en" && matchLanguage({"fr", "", "-"}) == "en");
+#if !defined(_WIN32) && !defined(__APPLE__)
+    const auto system = [](const char* all, const char* lang, const char* list) {
+        setenv("LC_ALL", all, 1), setenv("LANG", lang, 1), setenv("LANGUAGE", list, 1);
+        return mkkit::systemLanguages();
+    };
+    using Names = std::vector<std::string>;
+    unsetenv("LC_MESSAGES");
+    CHECK(system("", "ko_KR.UTF-8", "") == Names{"ko-KR"} && (system("", "de_DE@euro", "sr_RS@latin:fr") == Names{"sr-RS", "fr", "de-DE"}));
+    CHECK(system("C.UTF-8", "ko_KR.UTF-8", "ko").empty() && system("", "", "ko").empty());
+    system("", "ko_KR.UTF-8", "");
+#endif
+
+    // Before a load or save, following only notes the file: the language set in code stays
+    CHECK(!mkkit::followLanguage() && std::strcmp(mkkit::language(), "en") == 0);
+    mkkit::loadLanguage(); // no setting yet: the system's, and it isn't written
+    CHECK(mkkit::language() == matchLanguage(mkkit::systemLanguages()) && mkcontract::editorSetting("language").empty());
+#if !defined(_WIN32) && !defined(__APPLE__)
+    CHECK(std::strcmp(mkkit::language(), "ko") == 0);
+#endif
+    CHECK(mkkit::saveLanguage("en") && mkcontract::editorSetting("language") == "en" && std::strcmp(mkkit::language(), "en") == 0);
+
+    // A pack installed while the program runs, and picked in MkManager
+    app::setLanguage("ko");
+    const char* before = app::tr("Save");
+    write(packs, "de.txt", "Save = Speichern\n");
+    CHECK(mkcontract::setEditorSetting("language", "de"));
+    mkkit::loadLanguage();
+    CHECK(std::strcmp(mkkit::language(), "de") == 0 && shows("Save", "Speichern") && std::strcmp(before, "저장") == 0);
+    // ... and removed again
+    fs::remove(user / "languages/de.txt");
+    mkkit::reloadStrings();
+    CHECK(std::strcmp(mkkit::language(), "en") == 0 && mkkit::languages().size() == 4);
+}
 
 // Unsaved work of sessions that end, crash (the object goes away without close()) and run side by side
 void testRecovery(const std::filesystem::path& root) {
@@ -221,27 +291,10 @@ int main() {
         CHECK(describeTextChange("", "event hit\n", {"event"}) == "+ event hit" && !describeTextChange("a\n", "a\n\n").empty());
         CHECK(mkkit::shortText("\xEA\xB0\x80\xEB\x82\x98\xEB\x8B\xA4", 8) == "\xEA\xB0\x80..." && mkkit::shortText("abc", 3) == "abc");
     }
-    // Every text the kit shows has its Korean line
-    CHECK(mkkit::checkStrings(MKKIT_SOURCE_DIR, &mkkit::hasKitText, 15) == 0);
-
-    app::setLanguage("fr"); // anything but "en" is Korean
-    CHECK(std::strcmp(app::language(), "ko") == 0);
-    CHECK(std::strcmp(app::tr("Save"), "저장") == 0);
-    CHECK(app::trf("%d files", 3) == "파일 3개");
-    CHECK(std::strcmp(app::tr("Open"), "Open") == 0);
-    CHECK(app::hasTranslation("Save") && !app::hasTranslation("Open"));
-    app::setLanguage("en");
-    CHECK(std::strcmp(app::tr("Save"), "Save") == 0);
-
-    // Before a load or save, following only notes the file: the language set in code stays
-    CHECK(!mkkit::followLanguage());
-    CHECK(std::strcmp(mkkit::language(), "en") == 0);
-
-    mkkit::loadLanguage(); // no setting yet: Korean
-    CHECK(std::strcmp(mkkit::language(), "ko") == 0);
-    CHECK(mkkit::saveLanguage("en"));
-    CHECK(mkcontract::editorSetting("language") == "en");
-    CHECK(std::strcmp(mkkit::language(), "en") == 0);
+    // Every text the kit shows, and the first screen of a new tool, has its line in every language file
+    CHECK(mkkit::checkStrings(MKKIT_SOURCE_DIR, MKKIT_STRINGS_DIR, 15) == 0);
+    CHECK(mkkit::checkStrings(MKKIT_TEMPLATE_DIR "/tool", MKKIT_TEMPLATE_DIR "/strings", 10) == 0);
+    testStrings(user);
 
     testRecovery(user / "recovery");
     fs::remove_all(user);

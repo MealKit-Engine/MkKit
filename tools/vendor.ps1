@@ -2,7 +2,7 @@
 #   pwsh -NoProfile -File tools/vendor.ps1 -To <repo>/third_party/mkkit [-Ref v0.1.0]
 #   (Windows: powershell -ExecutionPolicy Bypass -File tools\vendor.ps1 -To ...)
 # - Extracts -Ref (tag/commit, default HEAD) with git archive, so uncommitted edits in this checkout don't go along
-# - Copies CMakeLists.txt, include/, src/, cmake/, LICENSE and writes VERSION.txt ("<tag or version+commit> (<commit>)") and
+# - Copies CMakeLists.txt, include/, src/, cmake/, strings/, LICENSE and writes VERSION.txt ("<tag or version+commit> (<commit>)") and
 #   MANIFEST.txt (a SHA-256 per file, line endings ignored; the host's mkkit_vendor_test checks it). Tests and tools stay here
 param(
     [Parameter(Mandatory = $true)][string]$To,
@@ -24,7 +24,7 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mkkit-" + [guid]::NewGuid().ToStri
 New-Item -ItemType Directory $tmp | Out-Null
 try {
     $tar = Join-Path $tmp "src.tar"
-    $paths = & git -C $repo ls-tree --name-only $commit -- CMakeLists.txt include src cmake LICENSE
+    $paths = & git -C $repo ls-tree --name-only $commit -- CMakeLists.txt include src cmake strings LICENSE
     & git -C $repo archive --format=tar -o $tar $commit $paths
     if ($LASTEXITCODE -ne 0) { throw "git archive failed" }
     $tarExe = if ($env:SystemRoot) { Join-Path $env:SystemRoot "System32\tar.exe" } else { "tar" } # Windows tar (Git's tar reads C: paths as hosts)
