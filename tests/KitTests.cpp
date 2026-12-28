@@ -40,7 +40,7 @@ void testStrings(const std::filesystem::path& user) {
     const auto write = [](const std::string& folder, const char* name, const std::string& text) { CHECK(mkcontract::writeFile(folder + "/" + name, text)); };
     write(own, "ko.txt",
           "\xEF\xBB\xBF# comment\r\n#name = 한국어\r\nSave = 저장\r\n%d files = 파일 %d개\r\n\r\nSave = second line\r\nno translation here\r\n"
-          "Off \\= 0 = 0 = 끔\r\nTwo\\nlines\\\\ = 두\\n줄\\\\\r\n\\#1 = 1번\r\n%s of %d = %d의 %s\r\n%.1f m = %.0f미터\r\nEmpty = \r\n%d%% done = %d%% 됨\r\n#name = late\r\nLast = 끝");
+          "Off \\= 0 = 0 = 끔\r\nTwo\\nlines\\\\ = 두\\n줄\\\\\r\n\\#1 = 1번\r\n%s of %d = %d의 %s\r\n%.1f m = %.0f미터\r\nEmpty = \r\n%d%% done = %d%% 됨\r\nOver 100 % it crackles = 100 %가 넘으면 끊겨요\r\n#name = late\r\nLast = 끝");
     write(own, "en.txt", "Save = no file for English\n");
     write(own, "notes.md", "Save = no language\n");
     write(own, "1x.txt", "Save = no language code\n");
@@ -60,7 +60,7 @@ void testStrings(const std::filesystem::path& user) {
     const auto shows = [](const char* english, const char* text) { return std::strcmp(app::tr(english), text) == 0; };
     CHECK(shows("Save", "저장") && shows("OK", "확인") && shows("Open", "열기") && shows("Last", "끝")); // the app's, the kit's, the pack's
     CHECK(shows("Off = 0", "0 = 끔") && shows("Two\nlines\\", "두\n줄\\") && shows("#1", "1번"));
-    CHECK(shows("%s of %d", "%s of %d") && shows("Empty", "Empty") && shows("Quit", "Quit"));
+    CHECK(shows("%s of %d", "%s of %d") && shows("Empty", "Empty") && shows("Over 100 % it crackles", "100 %가 넘으면 끊겨요") && shows("Quit", "Quit"));
     CHECK(app::trf("%d files", 3) == "파일 3개" && app::trf("%.1f m", 2.0) == "2미터" && app::trf("%d%% done", 5) == "5% 됨");
     CHECK(app::hasTranslation("OK") == false && !app::hasTranslation("Quit")); // pt-BR has no OK
     CHECK(app::setLanguage("pt-BR") && shows("Save", "Salvar") && shows("OK", "OK"));
