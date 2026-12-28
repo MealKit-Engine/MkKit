@@ -98,7 +98,9 @@ int main(int argc, char** argv) {
         const std::string text = content(next.output);
         CHECK(next.exitCode == 0 && !text.empty());
         CHECK(text.find("# MkTest crash report\nprogram = MkTest\nversion = 1.2.3\n") != std::string::npos);
-        CHECK(text.find("project = /games/a b c\n") != std::string::npos && text.find("/games/old") == std::string::npos);
+        CHECK(text.find("project = /games/a b c\n") != std::string::npos);
+        // Not in the texts. The memory dump, last in the file (Windows), can hold what a variable was before
+        CHECK(text.substr(0, text.find("crash.dmp")).find("/games/old") == std::string::npos);
         // The end of the log, in order
         CHECK(text.find("][INFO ] line 998\n") < text.find("][INFO ] line 999\n") && text.find("line 999\n") < text.find("][WARN ] Save failed\n"));
         CHECK(text.find("line 10\n") == std::string::npos);
