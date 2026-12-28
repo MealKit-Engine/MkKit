@@ -19,7 +19,7 @@ public:
         enum class Kind {
             None,
             Renamed, // done says what moved and which files were written: read the open ones again
-            Open,    // a use was double-clicked: use says which
+            Open,    // a use was double-clicked: use says which (openFile in Launch.h, for files the app doesn't show itself)
         } kind = Kind::None;
         mkcontract::AssetRename done;
         mkcontract::AssetUse use;
@@ -27,9 +27,9 @@ public:
     // Every frame. unsaved: the app has unsaved work, which a rename on disk would go past, so it has to be saved first
     Result draw(bool unsaved, bool iconFont);
 
-    // Takes the newest rename of the project back. "" or why not, for a notice. done as in Result
-    static std::string undo(const std::string& project, mkcontract::AssetRename& done);
-    // "Renamed a -> b in 5 places", for a notice
+    // Takes the newest rename of the project back. notice: that it did, or why not. done as in Result, from and to swapped: what happened now
+    static bool undo(const std::string& project, mkcontract::AssetRename& done, std::string& notice);
+    // "Renamed a to b. Places changed: 5", for a notice
     static std::string sentence(const mkcontract::AssetRename& done);
 
 private:

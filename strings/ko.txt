@@ -99,3 +99,4 @@ Files that move together: %d = 함께 옮기는 파일: %d
 Save your changes first: a rename changes files. = 이름을 바꾸면 파일이 바뀌어요. 먼저 변경한 내용을 저장하세요.
 Leave %d place(s) that can't be changed here = 여기서 바꿀 수 없는 %d곳은 그대로 두기
 Renamed %s to %s. Places changed: %d = %s → %s 이름을 바꿨어요. 바뀐 곳: %d
+Cannot undo the rename: %s = 이름 바꾸기를 되돌릴 수 없어요: %s

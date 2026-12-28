@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 namespace mkkit {
 namespace {
@@ -143,7 +144,18 @@ AssetRename::Result AssetRename::draw(bool unsaved, bool iconFont) {
     return result;
 }
 
-std::string AssetRename::undo(const std::string& project, mkcontract::AssetRename& done) { return mkcontract::undoRename(project, &done); }
+bool AssetRename::undo(const std::string& project, mkcontract::AssetRename& done, std::string& notice) {
+    const std::string error = mkcontract::undoRename(project, &done);
+    if (!error.empty()) {
+        notice = format(kitText(trn("Cannot undo the rename: %s")), error.c_str());
+        return false;
+    }
+    std::swap(done.from, done.to);
+    for (mkcontract::AssetRename::Move& m : done.moves) std::swap(m.from, m.to);
+    for (mkcontract::AssetRename::Change& c : done.changes) std::swap(c.before, c.after);
+    notice = sentence(done);
+    return true;
+}
 
 std::string AssetRename::sentence(const mkcontract::AssetRename& done) {
     return format(kitText(trn("Renamed %s to %s. Places changed: %d")), done.from.c_str(), done.to.c_str(), done.places());

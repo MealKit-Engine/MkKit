@@ -394,7 +394,10 @@ void assetRename() {
     CHECK(!rename.isOpen() && last.kind == Kind::Renamed && last.done.places() == 1 && there("assets/models/oak.glb") && !there("assets/models/tree.glb"));
     CHECK(mkkit::AssetRename::sentence(last.done) == "Renamed models/tree.glb to models/oak.glb. Places changed: 1");
     mkcontract::AssetRename back;
-    CHECK(mkkit::AssetRename::undo(project, back).empty() && back.to == "models/oak.glb" && there("assets/models/tree.glb") && !mkkit::AssetRename::undo(project, back).empty());
+    std::string notice;
+    CHECK(mkkit::AssetRename::undo(project, back, notice) && back.to == "models/tree.glb" && there("assets/models/tree.glb"));
+    CHECK(notice == "Renamed models/oak.glb to models/tree.glb. Places changed: 1");
+    CHECK(!mkkit::AssetRename::undo(project, back, notice) && notice.starts_with("Cannot undo the rename: "));
 
     last = {};
     rename.openRename(project, "ui/a.ui"); // a module names it
