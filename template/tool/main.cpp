@@ -1,5 +1,5 @@
 // __Name__ executable: SDL3 window + SDL_Renderer + Dear ImGui (docking), through MkKit. The screen is App.
-//   __Name__ [--lang ko|en] [--command <name>] [--palette <text>] [--frames N --capture <png>]
+//   __Name__ [--lang <code>] [--command <name>] [--palette <text>] [--frames N --capture <png>]
 #include "App.h"
 
 #include <mkkit/SdlApp.h>

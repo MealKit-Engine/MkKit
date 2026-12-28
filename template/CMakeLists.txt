@@ -33,7 +33,7 @@ set(MKKIT_IMGUI_TARGET __name___imgui)
 set(MKKIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mkkit" CACHE PATH "MkKit sources (a checkout while working on both)")
 add_subdirectory(${MKKIT_DIR} ${CMAKE_CURRENT_BINARY_DIR}/mkkit)
 
-add_executable(__Name__ WIN32 tool/main.cpp tool/App.h tool/App.cpp tool/Strings.h tool/Strings.cpp)
+add_executable(__Name__ WIN32 tool/main.cpp tool/App.h tool/App.cpp tool/Strings.h)
 target_link_libraries(__Name__ PRIVATE __name___imgui mkkit_sdl_app SDL3::SDL3-static)
 target_compile_definitions(__Name__ PRIVATE __NAME___VERSION="${PROJECT_VERSION}")
 set_target_properties(__Name__ PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -63,13 +63,14 @@ install(FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/pretendard/Pretendard-Regular.ttf
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/pretendard/Pretendard-SemiBold.ttf DESTINATION .)
 install(FILES ${CMAKE_BINARY_DIR}/bin/mealkit-tool.txt DESTINATION .)
+# Language files (strings/<code>.txt), read from beside the executable
+mkkit_app_strings(__Name__ strings)
 
-# Every tr() text of the app has its Korean line (engine docs/TOOL_DESIGN.md section 4)
+# Every tr() text of the app has its line in every language file (engine docs/TOOL_DESIGN.md section 4)
 enable_testing()
-add_executable(__name___strings_test tests/StringsTest.cpp tool/Strings.cpp)
-target_include_directories(__name___strings_test PRIVATE tool)
+add_executable(__name___strings_test tests/StringsTest.cpp)
 target_link_libraries(__name___strings_test PRIVATE mkkit_strings)
-target_compile_definitions(__name___strings_test PRIVATE TOOL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tool")
+target_compile_definitions(__name___strings_test PRIVATE TOOL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tool" STRINGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/strings")
 add_test(NAME __name___strings_test COMMAND __name___strings_test)
 
 foreach(target __Name__ __name___strings_test)

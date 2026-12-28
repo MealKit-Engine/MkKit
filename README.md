@@ -11,7 +11,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `Fonts.h` | one list of system fonts per OS, Korean and icon font merged, regular and semibold |
 | `Controls.h` | `checkbox`, `radioButton`, `iconButton` and `nameTooltip` (name, the command's shortcut, what it does or why it is off), `actionButton`, `searchField`, `emptyState`, `panelTitle`, the language icon, dialog keys |
 | `Form.h`, `ColorPicker.h` | form rows (controls at most 340 px wide, below their name in a narrow panel), sections that fold (`foldSection`), text and button rows that fit a narrow panel (`fitText`, `sameLineIfFits`), filled sliders, pills; color field with OKLab/OKLCH rows (`mktool::`) |
-| `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over an app's Korean table, the suite language setting, the missing-line test |
+| `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over the language files beside the program, the suite language setting (the system's language at the first start), the missing-line test |
 | `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
 | `Dock.h` | `DockArea` (`Shell::dock`): the dock space, with any panel maximized by its tab, Shift+Space or the menu; panels the user can close and open again (`panel`, `show`, `Shell::panelItems`) |
 | `List.h` | `listRow`: the picture, name, second line and state row of every list; `rowText` for a row that draws itself |
@@ -27,7 +27,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `PropertyGrid.h` | `propertyRow`: one value of one or several objects, shows where they differ and goes back to the default |
 | `NodeCanvas.h` | a node graph on imnodes: pins, links, adding from a search, minimap, positions (`mkkit_nodes`) |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job, its progress and [Stop]; snapshot undo with a name per step |
-| `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own Korean text |
+| `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own text (`strings/`) |
 | `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --ui-scale <percent> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop with the user's UI scale, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
@@ -48,6 +48,26 @@ Link `mkkit` (and `mkkit_sdl_app` when the app draws with SDL_Renderer; `mytool_
 `imgui_impl_sdlrenderer3.cpp`), `mkkit_core` in a host without SDL (the engine editor, with `MKKIT_LIBRARY_TYPE OBJECT`),
 or only `mkkit_strings` in data libraries and tests. `mkkit_jobs` is on its own: link it where programs are run.
 `mkkit_nodes` exists only when the host sets `MKKIT_IMNODES_DIR` to its imnodes folder.
+
+## Languages
+
+English is in the code; every other language is a file `strings/<code>.txt` of the app and one of the kit (`strings/` here), read at start:
+
+```
+#name = 한국어
+Save = 저장
+%d files = 파일 %d개
+```
+
+```cmake
+mkkit_app_strings(MkFoo strings)   # copies the app's and the kit's files beside the program and installs them
+```
+
+To add a language, copy both `ko.txt` files to the new code (`ja.txt`, `pt-BR.txt`) and translate the right side; no code names
+the languages. The strings test (`StringsTest.h`) lists missing lines and lines with other printf formats. A language pack
+MkManager installed (`<user folder>/languages/<code>.txt`, the same format) adds its language to the editor and every tool, and
+fills lines an app's own file lacks. Fonts cover Latin and Hangul; other scripts show what the system's fonts merged in
+`Fonts.h` have.
 
 ## Commands
 
