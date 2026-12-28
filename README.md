@@ -19,6 +19,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `Launch.h` | `launch`: starts another program (`mkkit`) |
 | `Jobs.h` | background jobs (`mkkit_jobs`, no window): `runProgram` (with a time limit) and `Jobs` with progress in bytes, stopping, a queue and the last finished jobs with their output; what a program that runs as a job prints and watches (`MKJOB`, `MKKIT_JOB`) |
 | `StatusBar.h`, `Dialogs.h` | the bottom line of a work screen (unsaved, problems, what is selected); the one "Save the changes?" question, and "Recover the changes?" after a crash |
+| `AssetRename.h` | `AssetRename`: the window that lists where an asset is used and renames it in all these places (mkcontract `References.h`) |
 | `Recovery.h` | `Recovery`: keeps unsaved documents in the user's folder every 10 s and finds what a crashed session left (no window) |
 | `Crash.h`, `CrashNotice.h` | a crash report of the tool itself: what was open, the log and the stack, kept on this computer; the next start says so and MkQA opens it (`mkkit_sdl_app` sets it up, a tool with its own window loop calls `installCrashReports`) |
 | `HistoryPanel.h`, `TextChange.h` | the undo history as a panel, a click goes to that step; `describeTextChange` names a step from the text before and after it |
@@ -110,4 +111,4 @@ MkKit brings no third-party code. The host's copies must be at these versions (a
 |---|---|
 | SDL | 3.4.18 |
 | Dear ImGui (docking) | 1.92.9b |
-| mkcontract | 0.13.0 or later (`Project.h`) |
+| mkcontract | 0.13.0 or later (`Project.h`); 0.19.0 for `AssetRename.h` |

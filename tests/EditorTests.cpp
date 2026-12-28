@@ -1,5 +1,6 @@
 // The shared editors with a simulated mouse, no window: what a click, a drag and a right click report, and what the property grid does to
 // several objects
+#include "mkkit/AssetRename.h"
 #include "mkkit/Curve.h"
 #include "mkkit/Fonts.h"
 #include "mkkit/Form.h"
@@ -12,11 +13,14 @@
 #include "mkkit/NodeCanvas.h"
 #endif
 
+#include <mkcontract/Files.h>
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <string>
@@ -336,6 +340,72 @@ void nodes() {
 }
 #endif
 
+// Renaming an asset: typed, checked, written with Enter; not while the app has unsaved work or a use can't be changed
+void assetRename() {
+    namespace fs = std::filesystem;
+    using Kind = mkkit::AssetRename::Result::Kind;
+    const fs::path root = fs::current_path() / "asset_rename_test";
+    fs::remove_all(root);
+    const std::string project = mkcontract::utf8Of(root);
+    const auto put = [&](const char* file, const std::string& text) { CHECK(mkcontract::writeFile(mkcontract::joinPath(project, file), text)); };
+    const auto there = [&](const char* file) { return mkcontract::pathExists(mkcontract::joinPath(project, file)); };
+    put("mealkit.project", "name One\n");
+    put("assets/models/tree.glb", "x");
+    put("assets/scenes/a.scene", "model models/tree.glb\n");
+    put("assets/ui/a.ui", "x\n");
+    put("modules/m/assets/ui/b.ui", "use a ui/a.ui\n");
+
+    Screen screen;
+    mkkit::AssetRename rename;
+    mkkit::AssetRename::Result last;
+    bool unsaved = true;
+    screen.draw = [&] {
+        if (auto r = rename.draw(unsaved, false); r.kind != Kind::None) last = std::move(r);
+    };
+    const auto key = [&](ImGuiKey k) {
+        for (const bool down : {true, false}) {
+            ImGui::GetIO().AddKeyEvent(k, down);
+            screen.frame();
+        }
+    };
+    const auto type = [&](const char* text) { // over all of it: the field starts selected
+        screen.frame(3);
+        ImGui::GetIO().AddInputCharactersUTF8(text);
+        screen.frame(30); // half a second
+    };
+    rename.openRename(project, "models/tree.glb");
+    type("models/oak.glb");
+    key(ImGuiKey_Enter);
+    CHECK(rename.isOpen() && last.kind == Kind::None && there("assets/models/tree.glb")); // unsaved work
+    key(ImGuiKey_Escape);
+    if (rename.isOpen()) key(ImGuiKey_Escape); // the first one left the field
+    CHECK(!rename.isOpen());
+
+    unsaved = false;
+    rename.openRename(project, "models/tree.glb");
+    type("models/oak.png"); // another ending
+    key(ImGuiKey_Enter);
+    CHECK(rename.isOpen() && there("assets/models/tree.glb"));
+    rename = {};
+    screen.frame(2);
+    rename.openRename(project, "models/tree.glb");
+    type("models/oak.glb");
+    key(ImGuiKey_Enter);
+    CHECK(!rename.isOpen() && last.kind == Kind::Renamed && last.done.places() == 1 && there("assets/models/oak.glb") && !there("assets/models/tree.glb"));
+    CHECK(mkkit::AssetRename::sentence(last.done) == "Renamed models/tree.glb to models/oak.glb. Places changed: 1");
+    mkcontract::AssetRename back;
+    CHECK(mkkit::AssetRename::undo(project, back).empty() && back.to == "models/oak.glb" && there("assets/models/tree.glb") && !mkkit::AssetRename::undo(project, back).empty());
+
+    last = {};
+    rename.openRename(project, "ui/a.ui"); // a module names it
+    type("ui/c.ui");
+    key(ImGuiKey_Enter);
+    CHECK(rename.isOpen() && last.kind == Kind::None && there("assets/ui/a.ui"));
+    rename = {};
+    screen.frame(2);
+    fs::remove_all(root);
+}
+
 } // namespace
 
 int main() {
@@ -345,6 +415,7 @@ int main() {
     gradient();
     timeline();
     properties();
+    assetRename();
 #ifdef MKKIT_TEST_NODES
     nodes();
 #endif
