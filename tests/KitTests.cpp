@@ -99,6 +99,9 @@ void testStrings(const std::filesystem::path& user) {
     CHECK(mkcontract::setEditorSetting("language", "de"));
     mkkit::loadLanguage();
     CHECK(std::strcmp(mkkit::language(), "de") == 0 && shows("Save", "Speichern") && std::strcmp(before, "저장") == 0);
+    mkkit::embedStrings({{"de", "Save = embedded\nQuit = Beenden\n"}}); // a file's line wins
+    CHECK(shows("Save", "Speichern") && shows("Quit", "Beenden"));
+    mkkit::embedStrings({});
     // ... and removed again
     fs::remove(user / "languages/de.txt");
     mkkit::reloadStrings();

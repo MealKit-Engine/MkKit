@@ -36,6 +36,7 @@ struct Table {
 
 struct State {
     std::vector<std::string> folders;
+    std::vector<EmbeddedStrings> embedded;
     std::vector<std::unique_ptr<Table>> tables;
     std::vector<std::unique_ptr<Table>> old; // of the loads before: pointers from tr() stay valid
     std::vector<Language> languages;
@@ -102,7 +103,7 @@ bool validCode(const std::string& code) {
     return std::all_of(code.begin(), code.end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-'; });
 }
 
-void readTable(const std::string& file, Table& table, std::vector<std::string>& problems) {
+void readTable(std::string_view file, Table& table, std::vector<std::string>& problems) {
     std::unordered_set<std::string> here; // a line twice in one file is a mistake, in two folders it isn't
     bool header = true;                   // "#name = " only in the comment block at the top
     int number = 0;
@@ -142,6 +143,14 @@ void use(State& s, const std::string& code) {
     s.code = s.current ? code : "en";
 }
 
+Table& tableOf(State& s, const std::string& code) {
+    for (const auto& t : s.tables)
+        if (t->language.code == code) return *t;
+    s.tables.push_back(std::make_unique<Table>());
+    s.tables.back()->language.code = code;
+    return *s.tables.back();
+}
+
 void read(State& s) {
     for (auto& t : s.tables) s.old.push_back(std::move(t));
     s.tables.clear();
@@ -160,15 +169,10 @@ void read(State& s) {
         std::sort(codes.begin(), codes.end());
         for (const std::string& code : codes) {
             std::string file;
-            if (!mkcontract::readFile(mkcontract::joinPath(folder, code + ".txt"), file)) continue;
-            auto table = std::find_if(s.tables.begin(), s.tables.end(), [&](const auto& t) { return t->language.code == code; });
-            if (table == s.tables.end()) {
-                table = s.tables.insert(s.tables.end(), std::make_unique<Table>());
-                (*table)->language.code = code;
-            }
-            readTable(file, **table, s.problems);
+            if (mkcontract::readFile(mkcontract::joinPath(folder, code + ".txt"), file)) readTable(file, tableOf(s, code), s.problems);
         }
     }
+    for (const EmbeddedStrings& file : s.embedded) readTable(file.text, tableOf(s, file.code), s.problems);
     for (const auto& t : s.tables) s.languages.push_back({t->language.code, t->language.name.empty() ? t->language.code : t->language.name});
     std::sort(s.languages.begin(), s.languages.end(), [](const Language& a, const Language& b) { return a.code < b.code; });
     s.languages.push_back({"en", "English"});
@@ -225,6 +229,11 @@ void loadStrings(const std::vector<std::string>& folders) {
 }
 
 void reloadStrings() { read(state()); }
+
+void embedStrings(const std::vector<EmbeddedStrings>& files) {
+    state().embedded = files;
+    read(state());
+}
 
 const std::vector<std::string>& stringProblems() { return state().problems; }
 

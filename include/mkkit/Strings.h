@@ -35,6 +35,13 @@ std::string matchLanguage(const std::vector<std::string>& wanted);
 // reloadStrings the same ones again (a pack was installed). Text that tr() returned stays valid
 void loadStrings(const std::vector<std::string>& folders);
 void reloadStrings();
+// Language files inside the program (mkkit_embed_file), for lines no folder has: MkManager, whose older versions update it
+// without the strings folder. The text has to stay valid
+struct EmbeddedStrings {
+    std::string code;
+    std::string_view text;
+};
+void embedStrings(const std::vector<EmbeddedStrings>& files);
 const std::vector<std::string>& stringProblems(); // lines left out, "ko.txt:12: ..." (the strings test)
 
 const char* tr(const char* english);          // the text in the current language (the English itself when it has no line)
