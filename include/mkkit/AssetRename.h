@@ -26,8 +26,9 @@ public:
         mkcontract::AssetRename done;
         mkcontract::AssetUse use;
     };
-    // Every frame. unsaved: the app has unsaved work, which a rename on disk would go past, so it has to be saved first
-    Result draw(bool unsaved, bool iconFont);
+    // Every frame. unsaved: the app has unsaved work, which a rename on disk would go past, so it has to be saved first.
+    // canRename false: only the list, for a time in which files stay as they are (a game is playing)
+    Result draw(bool unsaved, bool iconFont, bool canRename = true);
 
     // Takes the newest rename of the project back. notice: that it did, or why not. done as in Result, from and to swapped: what happened now
     static bool undo(const std::string& project, mkcontract::AssetRename& done, std::string& notice);

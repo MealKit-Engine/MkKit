@@ -56,9 +56,10 @@ void AssetRename::look() {
     m_uses = mkcontract::assetUses(m_project, m_asset);
 }
 
-AssetRename::Result AssetRename::draw(bool unsaved, bool iconFont) {
+AssetRename::Result AssetRename::draw(bool unsaved, bool iconFont, bool canRename) {
     Result result;
     if (!m_open) return result;
+    m_rename &= canRename;
     const std::string title = std::string(kitText(m_rename ? trn("Rename or move") : trn("Used in"))) + "###mkkit_asset_rename";
     if (!ImGui::IsPopupOpen(title.c_str())) ImGui::OpenPopup(title.c_str());
     const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -137,11 +138,14 @@ AssetRename::Result AssetRename::draw(bool unsaved, bool iconFont) {
                 close = true;
             }
         }
+        ImGui::SameLine();
     } else {
         ImGui::Spacing();
-        if (actionButton(kIconRename, kitText(trn("Rename or move...")), {.iconFont = iconFont})) m_rename = m_focus = true;
+        if (canRename) {
+            if (actionButton(kIconRename, kitText(trn("Rename or move...")), {.iconFont = iconFont})) m_rename = m_focus = true;
+            ImGui::SameLine();
+        }
     }
-    ImGui::SameLine();
     if (actionButton(kIconCancel, kitText(m_rename ? trn("Cancel") : trn("Close")), {.iconFont = iconFont}) || cancelPressed() || result.kind == Result::Kind::Open) close = true;
     if (close) {
         m_open = false;
