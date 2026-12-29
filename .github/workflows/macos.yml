@@ -52,18 +52,6 @@ jobs:
         with: { path: MkKit }
       - uses: actions/checkout@v7
         with: { repository: MealKit-Engine/MealKit-Contract, path: MealKit-Contract }
-      - uses: actions/checkout@v7
-        with:
-          repository: MealKit-Engine/MkAudio
-          path: MkAudio
-          sparse-checkout: |
-            third_party/imgui
-            third_party/fluent-icons
-      - uses: actions/checkout@v7
-        with:
-          repository: MealKit-Engine/MkRender
-          path: MkRender
-          sparse-checkout: third_party/imnodes
       - name: macOS packages
         run: brew install ninja
       - name: Configure

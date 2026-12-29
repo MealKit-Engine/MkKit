@@ -12,8 +12,8 @@ concurrency: # a newer commit stops the run of the one before
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# MkKit builds alone with its sibling checkouts (CMakeLists.txt "Standalone"): MealKit-Contract for mkcontract, and MkAudio's
-# Dear ImGui and icon font and MkRender's imnodes for the tests. The window parts (Caption, SdlApp) are built by each tool's own CI.
+# MkKit builds alone with a checkout of MealKit-Contract beside it (mkcontract); Dear ImGui, imnodes and the icon font of the tests are in
+# tests/third_party. The window parts (Caption, SdlApp) are built by each tool's own CI.
 jobs:
   build:
     strategy:
@@ -33,18 +33,6 @@ jobs:
         with: { path: MkKit }
       - uses: actions/checkout@v7
         with: { repository: MealKit-Engine/MealKit-Contract, path: MealKit-Contract }
-      - uses: actions/checkout@v7
-        with:
-          repository: MealKit-Engine/MkAudio
-          path: MkAudio
-          sparse-checkout: |
-            third_party/imgui
-            third_party/fluent-icons
-      - uses: actions/checkout@v7
-        with:
-          repository: MealKit-Engine/MkRender
-          path: MkRender
-          sparse-checkout: third_party/imnodes
       - name: MSVC environment
         if: runner.os == 'Windows'
         shell: pwsh
