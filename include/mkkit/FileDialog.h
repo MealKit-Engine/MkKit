@@ -20,12 +20,13 @@ struct FileFilter {
 
 class FileDialog {
 public:
+    // While one is open another one isn't opened (isOpen)
     FileDialog();
 
     // start: the folder it opens in; empty: where this dialog was answered last, else the system's choice
     void openFiles(SDL_Window* window, const std::vector<FileFilter>& filters, bool many = false, const std::string& start = {});
     void openFolder(SDL_Window* window, const std::string& start = {});
-    // name: what the field shows first. An answer without an extension gets the first pattern's
+    // name: what the field shows first, or a full path. An answer without an extension gets the first pattern's
     void saveFile(SDL_Window* window, const std::vector<FileFilter>& filters, const std::string& name = {});
 
     bool isOpen() const;  // asked and not answered yet: disable the button

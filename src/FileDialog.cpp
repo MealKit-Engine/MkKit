@@ -68,7 +68,7 @@ void FileDialog::openFolder(SDL_Window* window, const std::string& start) {
 void FileDialog::saveFile(SDL_Window* window, const std::vector<FileFilter>& filters, const std::string& name) {
     m_extension = filters.empty() ? std::string() : filters.front().patterns.substr(0, filters.front().patterns.find(';'));
     if (m_extension == "*") m_extension.clear();
-    ask(SDL_FILEDIALOG_SAVEFILE, window, filters, m_last.empty() ? name : mkcontract::joinPath(m_last, name), false);
+    ask(SDL_FILEDIALOG_SAVEFILE, window, filters, m_last.empty() || mkcontract::pathOf(name).is_absolute() ? name : mkcontract::joinPath(m_last, name), false);
 }
 
 bool FileDialog::isOpen() const {
