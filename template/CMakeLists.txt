@@ -72,6 +72,8 @@ add_executable(__name___strings_test tests/StringsTest.cpp)
 target_link_libraries(__name___strings_test PRIVATE mkkit_strings)
 target_compile_definitions(__name___strings_test PRIVATE TOOL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tool" STRINGS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/strings")
 add_test(NAME __name___strings_test COMMAND __name___strings_test)
+# The window as approved in tests/window (MkKit README "Pictures of a tool's window"). Make the first: MKKIT_GOLDEN_UPDATE=1 ctest -R window
+# mkkit_golden_test(__name___window __Name__ tests/window/dark.png ARGS --frames 30 --size 1000x700)
 
 foreach(target __Name__ __name___strings_test)
     if(MSVC)

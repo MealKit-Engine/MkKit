@@ -34,6 +34,8 @@ void App::init(const std::string& userDir) {
 void App::buildCommands(const std::string& userDir) {
     const auto item = [this] { return selected(); };
     using namespace mkkit::keys;
+    // Help > Manual opens this page of MealKit-Docs, at the label `section`; a panel can have a place of its own (Shell.h)
+    m_shell.help = {.page = "manual/tools.html", .section = "__name__", .panels = {}, .about = "__Name__ " __NAME___VERSION};
     m_shell.setup(&tr, userDir, iconFont, {
         {.name = trn("Quit"), .run = [this] { m_quit = true; }, .section = trn("File")},
         {.name = trn("Undo"), .chord = kUndo, .enabled = [this] { return m_history.canStep(true); }, .run = [this] { undo(false); },
@@ -112,8 +114,10 @@ void App::drawMenu() {
         m_shell.panelItems({"Items", "Item"});
         ImGui::Separator();
         c.menuItem("Maximize Panel", m_shell.dock.maximized());
+        m_shell.viewItems(); // saved layouts, settings
         ImGui::EndMenu();
     }
+    m_shell.helpMenu();
     const mkkit::LanguagePick pick = mkkit::languageButton(iconFont, tr("Language"));
     if (pick != mkkit::LanguagePick::None) languageOverride.clear();
     if (pick == mkkit::LanguagePick::NotSaved) m_notices.add(tr("Cannot save the language"), true);

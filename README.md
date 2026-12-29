@@ -7,12 +7,17 @@ and the engine editor use, so they behave as one product. The rules it implement
 
 | Header (`include/mkkit/`) | Contents |
 |---|---|
-| `Tokens.h`, `Style.h` | colors, shape and type ramp; `applyStyle` for work and occasional screens |
+| `Tokens.h`, `Style.h` | colors of the dark, light and high contrast themes, shape and type ramp; `applyStyle` for work and occasional screens. Draw with `mkkit::gray(n)`, `accent()`, `warning()` ..., never with the numbers: they follow the theme |
+| `Appearance.h`, `Settings.h` | the user's theme, size of everything and of text, kept for the whole suite and followed while a program is open; `sharedSettings` (their rows) and the Settings window (Ctrl+,) every `Shell` has, with room for the app's own pages |
+| `AssetPicker.h`, `Thumbnails.h` | a project's assets with folders, search and pictures or a table: as a panel (`draw`), a popup, or `assetField` with a pick button; pictures are read on another thread |
+| `AssetDrag.h` | an asset dragged from one program of the suite to another arrives there as a dropped file |
+| `Table.h` | `BigTable`, `BigTree`: sorting, selection and only the rows in sight drawn, for 100,000 rows |
+| `FileDialog.h` | the system's file and folder dialogs, the answer in the next frame (`mkkit`) |
 | `Fonts.h` | one list of system fonts per OS, Korean and icon font merged, regular and semibold |
 | `Controls.h` | `checkbox`, `radioButton`, `iconButton` and `nameTooltip` (name, the command's shortcut, what it does or why it is off), `actionButton`, `searchField`, `emptyState`, `panelTitle`, the language icon, dialog keys |
 | `Form.h`, `ColorPicker.h` | form rows (controls at most 340 px wide, below their name in a narrow panel), sections that fold (`foldSection`), text and button rows that fit a narrow panel (`fitText`, `sameLineIfFits`), filled sliders, pills; color field with OKLab/OKLCH rows (`mktool::`) |
 | `Strings.h`, `Language.h`, `StringsTest.h` | `tr()`/`trf()` over the language files beside the program, the suite language setting (the system's language at the first start), the missing-line test |
-| `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool |
+| `Commands.h`, `Palette.h`, `Shell.h` | the command table behind menus, shortcuts, the command palette (Ctrl+P) and the shortcuts list (F1); `Shell` is all of it for a tool, with saved layouts (`viewItems`) and the Help menu, which opens the manual at the panel in use (`help`) |
 | `Dock.h` | `DockArea` (`Shell::dock`): the dock space, with any panel maximized by its tab, Shift+Space or the menu; panels the user can close and open again (`panel`, `show`, `Shell::panelItems`) |
 | `List.h` | `listRow`: the picture, name, second line and state row of every list; `rowText` for a row that draws itself |
 | `Projects.h`, `ProjectIcons.h` | `ProjectPicker`: the start screen, the project menu in the menu bar and "Open in"; the icons as SDL_Renderer textures (`mkkit_sdl_app`) |
@@ -29,7 +34,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `NodeCanvas.h` | a node graph on imnodes: pins, links, adding from a search, minimap, positions (`mkkit_nodes`) |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job, its progress and [Stop]; snapshot undo with a name per step |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own text (`strings/`) |
-| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --ui-scale <percent> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop with the user's UI scale, dark title bar, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
+| `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --ui-scale <percent> --theme <name> --text-size <percent> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop with the user's theme and sizes on each monitor (`updateLook`), a title bar to match, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
 
@@ -49,6 +54,16 @@ Link `mkkit` (and `mkkit_sdl_app` when the app draws with SDL_Renderer; `mytool_
 `imgui_impl_sdlrenderer3.cpp`), `mkkit_core` in a host without SDL (the engine editor, with `MKKIT_LIBRARY_TYPE OBJECT`),
 or only `mkkit_strings` in data libraries and tests. `mkkit_jobs` is on its own: link it where programs are run.
 `mkkit_nodes` exists only when the host sets `MKKIT_IMNODES_DIR` to its imnodes folder.
+
+## Pictures of a tool's window
+
+```cmake
+mkkit_golden_test(mkfx_window MkFx tests/window/dark.png ARGS --project ../data/demo --frames 40 --size 1200x760)
+```
+
+runs the tool without a screen and compares its window with the approved picture (`cmake/Golden.cmake`). After a change that is meant to show:
+`MKKIT_GOLDEN_UPDATE=1 ctest --test-dir build/linux -R window`, look at the pictures, commit them. Add one for each screen worth keeping, in more than
+one theme. A tool on `runSdlApp` needs nothing else; what changes by itself is held still while `mkkit::goldenRun()` is true.
 
 ## Languages
 
@@ -105,7 +120,7 @@ While changing the kit and a tool together, configure the tool with `-DMKKIT_DIR
 
 ## Versions the host provides
 
-MkKit brings no third-party code. The host's copies must be at these versions (all consumers move together):
+MkKit brings no third-party code to a tool (its own tests have theirs in `tests/third_party`, so a checkout of MkKit and MealKit-Contract builds them). The host's copies must be at these versions (all consumers move together):
 
 | Library | Version |
 |---|---|
