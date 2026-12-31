@@ -40,6 +40,15 @@ int main() {
             if (!font || !font->IsGlyphInFont(0xD55C) || !font->IsGlyphInFont(0x3146)) ++failed;
         }
         if (failed) std::printf("FAIL: no Korean glyphs (candidate list in src/Fonts.cpp)\n");
+        // Kana and a Chinese character, where the system has a font for them (not every test machine does)
+        if (std::FILE* cjk = std::fopen("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "rb")) {
+            std::fclose(cjk);
+            for (ImFont* font : {fonts.regular, fonts.semibold})
+                if (!font->IsGlyphInFont(0x3042) || !font->IsGlyphInFont(0x4E2D)) {
+                    std::printf("FAIL: no Japanese or Chinese glyphs\n");
+                    ++failed;
+                }
+        }
     }
     ImGui::DestroyContext();
 
