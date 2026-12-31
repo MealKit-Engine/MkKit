@@ -34,6 +34,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `NodeCanvas.h` | a node graph on imnodes: pins, links, adding from a search, minimap, positions (`mkkit_nodes`) |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job, its progress and [Stop]; snapshot undo with a name per step |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own text (`strings/`) |
+| `IdleLoop.h` | the window rests: 10 frames a second once nothing changes (`SdlAppHooks::still` says when an app allows it), 30 at most without the focus, back at once on input |
 | `AppFrame.h`, `SdlApp.h`, `Caption.h` | `--frames --capture --size <w>x<h> --ui-scale <percent> --theme <name> --text-size <percent> --lang --select --command --palette`, `--click x,y` and `--press <key>` for screen checks of menus and dialogs (`AppFrame.h`), the ImGui context, the SDL_Renderer window loop with the user's theme and sizes on each monitor (`updateLook`), a title bar to match, app icon on the window (`SdlAppDesc::iconPng`, `setWindowIcon`; embed the PNG with `mkkit_embed_file`) |
 
 ## Using it
