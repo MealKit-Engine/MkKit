@@ -131,6 +131,14 @@ void testRecovery(const std::filesystem::path& root) {
         r.close();
         CHECK(left() == 0);
     }
+    { // before the program has to end: at once, without the wait
+        Recovery r;
+        CHECK(!r.saveNow([] { return Files{{"assets/a b.fx", "edit"}}; })); // no project yet
+        r.open(user, project);
+        CHECK(r.saveNow([] { return Files{{"assets/a b.fx", "edit"}}; }));
+        CHECK(left() == 3);
+        r.close();
+    }
     { // saved: nothing is kept any more
         Recovery r;
         r.open(user, project);
