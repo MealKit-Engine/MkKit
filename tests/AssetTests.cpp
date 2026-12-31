@@ -75,7 +75,7 @@ void tables() {
     CHECK(clicked == 2 && table.selected() == std::set<int>{2});
     click(rowAt(5), draw, ImGuiMod_Shift);
     CHECK(table.selected() == (std::set<int>{2, 3, 4, 5}));
-    click(rowAt(3), draw, ImGuiMod_Ctrl);
+    click(rowAt(3), draw, ImGui::GetIO().ConfigMacOSXBehaviors ? ImGuiMod_Super : ImGuiMod_Ctrl); // Dear ImGui swaps Cmd and Ctrl on macOS
     CHECK(table.selected() == (std::set<int>{2, 4, 5}));
     click(ImVec2(740.0f, 16.0f), draw); // the header of Number
     CHECK(table.order().size() == static_cast<std::size_t>(rows) && table.order()[1] != 1 && (table.order()[1] * 7919L) % rows == 1);
