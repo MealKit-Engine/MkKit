@@ -14,7 +14,7 @@
 #            mkkit_app_strings(<target> <folder>) (cmake/AppStrings.cmake), the language files beside the program
 # Standalone (the kit's own tests): cmake -S . -B build/linux -G Ninja && cmake --build build/linux && ctest --test-dir build/linux
 cmake_minimum_required(VERSION 3.25)
-project(mkkit VERSION 0.20.1 LANGUAGES CXX)
+project(mkkit VERSION 0.21.0 LANGUAGES CXX)
 
 # Built on its own with clang or GCC: compiles through ccache and links with lld, where they are installed. A host project sets its own.
 # Objects fit any folder this repository is checked out to (a git worktree, another machine), so paths are hashed relative to it and no
@@ -140,6 +140,8 @@ if(MKKIT_IMGUI_TARGET)
         include/mkkit/AssetPicker.h
         include/mkkit/AssetDrag.h
         src/MealKitLogo.h
+        include/mkkit/IdleLoop.h
+        src/IdleLoop.cpp
         src/Style.cpp
         src/Controls.cpp
         src/Fonts.cpp

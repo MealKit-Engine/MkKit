@@ -1,4 +1,5 @@
 // Maximizing a panel (Dock.h) with simulated input: what is shown, the layout that comes back, and the layout file on disk.
+#include "mkkit/IdleLoop.h"
 #include "mkkit/Controls.h"
 #include "mkkit/Fonts.h"
 #include "mkkit/HistoryPanel.h"
@@ -287,6 +288,41 @@ std::string tooltipText(const char* name, const char* detail) {
     return text;
 }
 
+// The window rests once the picture stays the same, and comes back with the first change
+void idle() {
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {640, 480};
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    const auto picture = [&](const char* text) {
+        for (int i = 0; i < 3; ++i) {
+            io.DeltaTime = 1.0f / 60.0f;
+            ImGui::NewFrame();
+            ImGui::GetForegroundDrawList()->AddText({10, 10}, 0xFFFFFFFFu, text);
+            ImGui::Render();
+        }
+        return mkkit::drawDataHash(*ImGui::GetDrawData());
+    };
+    const std::uint64_t one = picture("one"), two = picture("two");
+    CHECK(one == picture("one") && one != two);
+    ImGui::DestroyContext();
+
+    mkkit::IdleLoop loop;
+    const auto step = [&](double now, std::uint64_t hash, bool still, bool focused) {
+        const int ms = loop.pause(now, focused);
+        loop.drawn(hash, still);
+        return ms;
+    };
+    CHECK(step(0.0, 1, true, true) == 0 && step(0.1, 1, true, true) == 0); // the first picture, then the same one
+    CHECK(step(0.7, 1, true, true) == 100);
+    CHECK(step(0.8, 2, true, true) == 100 && step(0.9, 2, true, true) == 0); // something moved: full rate from the next frame
+    CHECK(step(1.0, 2, true, false) == 33 && step(1.5, 2, true, false) == 100); // in the background
+    loop.input();
+    CHECK(step(1.6, 2, true, true) == 0);
+    CHECK(step(9.0, 2, false, true) == 100 && step(9.1, 2, false, true) == 0 && step(20.0, 2, false, true) == 0); // a preview of its own never rests
+}
+
 void tooltips() {
     mkkit::setLanguage("en"); // names are compared as they are on screen
     ImGui::CreateContext();
@@ -318,6 +354,7 @@ void tooltips() {
 int main() {
     run(false);
     run(true);
+    idle();
     tooltips();
     history();
     std::printf(g_failed ? "FAIL: %d\n" : "PASS\n", g_failed);
