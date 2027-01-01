@@ -1,0 +1,22 @@
+# Español: translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = Español
+
+File = Archivo
+Edit = Editar
+View = Ver
+Quit = Salir
+Undo = Deshacer
+Redo = Rehacer
+New item = Nuevo elemento
+Delete item = Eliminar elemento
+Search = Buscar
+Search (%s) = Buscar (%s)
+Items = Elementos
+Item = Elemento
+Name = Nombre
+No items yet. = Aún no hay elementos.
+Select or add an item. = Selecciona o añade un elemento.
+Added %s = %s añadido
+Deleted %s = %s eliminado
+Language = Idioma
+Cannot save the language = No se puede guardar el idioma

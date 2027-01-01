@@ -1,0 +1,22 @@
+# 简体中文: translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = 简体中文
+
+File = 文件
+Edit = 编辑
+View = 视图
+Quit = 退出
+Undo = 撤销
+Redo = 重做
+New item = 新建项
+Delete item = 删除项
+Search = 搜索
+Search (%s) = 搜索（%s）
+Items = 项
+Item = 项
+Name = 名称
+No items yet. = 还没有任何项。
+Select or add an item. = 请选择或添加项。
+Added %s = 已添加 %s
+Deleted %s = 已删除 %s
+Language = 语言
+Cannot save the language = 无法保存语言

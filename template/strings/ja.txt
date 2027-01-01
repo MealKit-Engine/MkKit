@@ -1,0 +1,22 @@
+# 日本語: translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = 日本語
+
+File = ファイル
+Edit = 編集
+View = 表示
+Quit = 終了
+Undo = 元に戻す
+Redo = やり直し
+New item = 新規項目
+Delete item = 項目を削除
+Search = 検索
+Search (%s) = 検索 (%s)
+Items = 項目
+Item = 項目
+Name = 名前
+No items yet. = 項目はまだありません。
+Select or add an item. = 項目を選択か追加してください。
+Added %s = %sを追加しました
+Deleted %s = %sを削除しました
+Language = 言語
+Cannot save the language = 言語を保存できません

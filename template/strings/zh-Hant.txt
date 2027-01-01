@@ -1,0 +1,22 @@
+# 繁體中文: translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = 繁體中文
+
+File = 檔案
+Edit = 編輯
+View = 檢視
+Quit = 結束
+Undo = 復原
+Redo = 重做
+New item = 新增項目
+Delete item = 刪除項目
+Search = 搜尋
+Search (%s) = 搜尋（%s）
+Items = 項目
+Item = 項目
+Name = 名稱
+No items yet. = 尚無項目。
+Select or add an item. = 選取或新增項目。
+Added %s = 已新增 %s
+Deleted %s = 已刪除 %s
+Language = 語言
+Cannot save the language = 無法儲存語言設定
