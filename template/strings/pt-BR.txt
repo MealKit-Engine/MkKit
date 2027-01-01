@@ -1,0 +1,22 @@
+# Português (Brasil): translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = Português (Brasil)
+
+File = Arquivo
+Edit = Editar
+View = Exibir
+Quit = Sair
+Undo = Desfazer
+Redo = Refazer
+New item = Novo item
+Delete item = Excluir item
+Search = Pesquisar
+Search (%s) = Pesquisar (%s)
+Items = Itens
+Item = Item
+Name = Nome
+No items yet. = Nenhum item ainda.
+Select or add an item. = Selecione ou adicione um item.
+Added %s = %s adicionado
+Deleted %s = %s excluído
+Language = Idioma
+Cannot save the language = Não é possível salvar o idioma

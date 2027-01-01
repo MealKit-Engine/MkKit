@@ -1,0 +1,22 @@
+# Français: translated by Claude, not yet checked by a native speaker. Format: see ko.txt beside it.
+#name = Français
+
+File = Fichier
+Edit = Édition
+View = Affichage
+Quit = Quitter
+Undo = Annuler
+Redo = Rétablir
+New item = Nouvel élément
+Delete item = Supprimer l'élément
+Search = Rechercher
+Search (%s) = Rechercher (%s)
+Items = Éléments
+Item = Élément
+Name = Nom
+No items yet. = Aucun élément.
+Select or add an item. = Sélectionnez ou ajoutez un élément.
+Added %s = %s ajouté
+Deleted %s = %s supprimé
+Language = Langue
+Cannot save the language = Enregistrement de la langue impossible

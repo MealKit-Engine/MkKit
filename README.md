@@ -83,8 +83,9 @@ mkkit_app_strings(MkFoo strings)   # copies the app's and the kit's files beside
 To add a language, copy both `ko.txt` files to the new code (`ja.txt`, `pt-BR.txt`) and translate the right side; no code names
 the languages. The strings test (`StringsTest.h`) lists missing lines and lines with other printf formats. A language pack
 MkManager installed (`<user folder>/languages/<code>.txt`, the same format) adds its language to the editor and every tool, and
-fills lines an app's own file lacks. Fonts cover Latin and Hangul; other scripts show what the system's fonts merged in
-`Fonts.h` have.
+fills lines an app's own file lacks. Only `ko.txt` has to have every line: the other languages are machine translations that
+may lag (a missing line shows in English), listed by the engine's `tools/translation_status.ps1`. Fonts cover Latin and
+Hangul; Japanese and Chinese come from the system's fonts (`Fonts.cpp`), the language's own forms first.
 
 ## Commands
 
