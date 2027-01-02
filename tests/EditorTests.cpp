@@ -5,6 +5,7 @@
 #include "mkkit/Fonts.h"
 #include "mkkit/Form.h"
 #include "mkkit/Gradient.h"
+#include "mkkit/GraphView.h"
 #include "mkkit/PropertyGrid.h"
 #include "mkkit/Strings.h"
 #include "mkkit/Style.h"
@@ -279,6 +280,93 @@ void properties() {
     CHECK(changes == 0 && p.values == std::vector<std::string>({"a", "b"}));
 }
 
+// Boxes at known places, 13 px to the font size times the zoom: a link pulled from dot to dot, one dropped on the canvas, moving, deleting
+void graphView() {
+    Screen screen;
+    mkkit::GraphView graph;
+    std::vector<mkkit::GraphBox> boxes(2);
+    boxes[0] = {.key = "a", .title = "A", .out = true, .rows = {{.text = "first", .out = true}, {.text = "second"}}, .width = 8.0f};
+    boxes[1] = {.key = "b b", .title = "B", .in = true, .out = true, .width = 8.0f}; // keys may hold spaces
+    std::vector<mkkit::GraphLink> links;
+    mkkit::GraphView::Result last;
+    mkkit::GraphView::Where menu;
+    int menus = 0, moves = 0;
+    bool forbid = false, readOnly = false;
+    screen.draw = [&] {
+        ImGui::SetCursorPos(ImVec2(0, 0));
+        const auto done = graph.draw("##graph", boxes, links, ImVec2(600, 400), {.menu = [&](const mkkit::GraphView::Where& w) {
+            menu = w, ++menus;
+            ImGui::MenuItem("x");
+        }, .allowed = [&](const mkkit::GraphEnd&, const mkkit::GraphEnd&) { return !forbid; }, .readOnly = readOnly});
+        if (done.selection || done.linked || done.opened || !done.removed.empty() || done.removedLink >= 0 || done.removedRow >= 0) last = done;
+        if (done.linked) links.push_back({done.from, done.to});
+        if (done.removedLink >= 0) links.erase(links.begin() + done.removedLink);
+        for (const std::string& key : done.removed) std::erase_if(boxes, [&](const mkkit::GraphBox& b) { return b.key == key; });
+        moves += done.moved;
+    };
+    screen.frame(2);
+    CHECK(graph.placed().empty()); // placed by itself
+    graph.setPlaces("1 1 a\n20 1 b b\nnonsense\n");
+    CHECK(graph.placed().size() == 2 && graph.places() == "1.00 1.00 a\n20.00 1.00 b b\n");
+    screen.frame(2);
+    // Fitted: 27 + 3 font sizes wide, and a box of two rows high
+    const float font = ImGui::GetFontSize(), em = font * std::min(1.0f, 600.0f / (30.0f * font));
+    const ImVec2 pan((600.0f - 29.0f * em) * 0.5f, 0.0f);
+    const float high = 2.0f + 2.0f * (1.25f + 0.7f) + 0.3f, top = (400.0f - (2.0f + high) * em) * 0.5f;
+    const auto at = [&](float x, float y) { return ImVec2(pan.x + x * em, top + y * em); };
+    const ImVec2 outA = at(9.0f, 2.0f), row = at(9.0f, 1.0f + 2.0f + 0.975f), inB = at(20.0f, 2.0f), titleB = at(24.0f, 2.0f);
+    screen.drag(row.x, row.y, inB.x, inB.y);
+    CHECK(links.size() == 1 && links[0].from == (mkkit::GraphEnd{"a", 0}) && links[0].to == (mkkit::GraphEnd{"b b", -1}));
+    screen.drag(inB.x, inB.y, outA.x, outA.y); // from the other end: the same way round
+    CHECK(links.size() == 2 && links[1].from == (mkkit::GraphEnd{"a", -1}));
+    forbid = true;
+    screen.drag(outA.x, outA.y, titleB.x, titleB.y);
+    CHECK(links.size() == 2);
+    forbid = false;
+    readOnly = true;
+    screen.drag(outA.x, outA.y, titleB.x, titleB.y);
+    CHECK(links.size() == 2);
+    readOnly = false; // it moved the box instead
+    graph.setPlaces("1 1 a\n20 1 b b\n"), graph.fit(), graph.clearSelection();
+    screen.frame(2);
+    // Dropped on the canvas: the menu with where it came from
+    const ImVec2 empty = at(14.0f, 7.0f);
+    screen.drag(outA.x, outA.y, empty.x, empty.y);
+    screen.frame(2);
+    CHECK(menus > 0 && menu.pulled && menu.from == (mkkit::GraphEnd{"a", -1}) && near(menu.at.x, 14.0f, 0.2f) && near(menu.at.y, 7.0f, 0.2f));
+    screen.click(empty.x, empty.y + 60.0f); // closes the menu
+    // A row, a double click, a link
+    const ImVec2 second = at(5.0f, 1.0f + 2.0f + 1.95f * 1.5f);
+    screen.click(second.x, second.y);
+    CHECK(graph.selectedBox() == "a" && graph.selectedRow() == 1);
+    screen.doubleClick(titleB.x, titleB.y);
+    CHECK(last.opened && last.openedAt.box == "b b" && last.openedAt.row == -1);
+    graph.selectLink(mkkit::GraphView::linkKey(links[0]));
+    const auto press = [&](ImGuiKey key) {
+        for (const bool down : {true, false}) {
+            ImGui::GetIO().AddKeyEvent(key, down);
+            screen.frame();
+        }
+    };
+    press(ImGuiKey_Delete);
+    CHECK(links.size() == 1 && boxes.size() == 2);
+    // Moved, renamed, deleted
+    moves = 0;
+    screen.drag(titleB.x, titleB.y, titleB.x + 3.0f * em, titleB.y + 4.0f * em);
+    CHECK(moves == 1 && near(graph.placed().at("b b").x, 23.0f, 0.3f) && near(graph.placed().at("b b").y, 5.0f, 0.3f));
+    graph.rename("b b", "c"), boxes[1].key = "c";
+    CHECK(graph.selectedBox() == "c" && graph.placed().contains("c") && !graph.placed().contains("b b"));
+    // A new one beside what it is linked with, on top of nothing
+    boxes.push_back({.key = "new", .title = "New", .in = true, .width = 8.0f});
+    links = {{{"c", -1}, {"new", -1}}};
+    screen.frame(2);
+    CHECK(graph.placed().contains("new") && graph.placed().at("new").x > graph.placed().at("c").x + 8.0f);
+    press(ImGuiKey_Delete);
+    CHECK(boxes.size() == 2 && boxes[1].key == "new");
+    screen.frame(2);
+    CHECK(graph.selected().empty());
+}
+
 #ifdef MKKIT_TEST_NODES
 void nodes() {
     Screen screen;
@@ -419,6 +507,7 @@ int main() {
     timeline();
     properties();
     assetRename();
+    graphView();
 #ifdef MKKIT_TEST_NODES
     nodes();
 #endif
