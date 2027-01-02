@@ -16,6 +16,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace mkkit {
@@ -105,7 +106,7 @@ public:
     };
 
     // Takes `size` of the window at the cursor
-    Result draw(const char* id, const std::vector<GraphBox>& boxes, const std::vector<GraphLink>& links, ImVec2 size, const Options& options = {});
+    Result draw(const char* id, const std::vector<GraphBox>& boxes, const std::vector<GraphLink>& links, ImVec2 size, const Options& options);
 
     // ---- Selection
     const std::set<std::string>& selected() const { return m_selected; }
@@ -134,9 +135,12 @@ public:
 private:
     struct Shape;
     void measure(const std::vector<GraphBox>& boxes, std::vector<Shape>& shapes) const;
-    void layout(const std::vector<GraphBox>& boxes, const std::vector<GraphLink>& links, std::vector<Shape>& shapes);
+    bool layout(const std::vector<GraphLink>& links, std::vector<Shape>& shapes, const std::map<std::string_view, int>& index); // true: places changed
 
     std::map<std::string, ImVec2> m_places;
+    std::vector<ImVec2> m_laid; // the automatic layout, kept while m_laidFor stays the same
+    std::size_t m_laidFor = 0;
+    std::pair<std::string, ImVec2> m_pending; // place() before any box had one
     std::set<std::string> m_selected;
     std::string m_link;
     int m_row = -1;
@@ -145,7 +149,7 @@ private:
     bool m_fit = true, m_near = false;
     std::string m_show;
     // what the mouse is doing
-    enum class Drag { None, Boxes, Pull, Select, Pan };
+    enum class Drag { None, Boxes, Pull, Select, Map };
     Drag m_drag = Drag::None;
     bool m_dragged = false;
     GraphEnd m_from;

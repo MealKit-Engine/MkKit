@@ -132,6 +132,7 @@ if(MKKIT_IMGUI_TARGET)
         include/mkkit/Curve.h
         include/mkkit/Gradient.h
         include/mkkit/Timeline.h
+        include/mkkit/GraphView.h
         include/mkkit/PropertyGrid.h
         include/mkkit/Appearance.h
         include/mkkit/Settings.h
@@ -158,6 +159,7 @@ if(MKKIT_IMGUI_TARGET)
         src/Curve.cpp
         src/Gradient.cpp
         src/Timeline.cpp
+        src/GraphView.cpp
         src/PropertyGrid.cpp
         src/Appearance.cpp
         src/Settings.cpp
