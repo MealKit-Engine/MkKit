@@ -292,7 +292,14 @@ void graphView() {
     mkkit::GraphView::Where menu;
     int menus = 0, moves = 0;
     bool forbid = false, readOnly = false;
+    bool search = false;
+    char text[16] = {};
     screen.draw = [&] {
+        if (search) {
+            ImGui::SetCursorPos(ImVec2(500, 0));
+            ImGui::SetNextItemWidth(90.0f);
+            ImGui::InputText("##search", text, sizeof(text));
+        }
         ImGui::SetCursorPos(ImVec2(0, 0));
         const auto done = graph.draw("##graph", boxes, links, ImVec2(600, 400), {.menu = [&](const mkkit::GraphView::Where& w) {
             menu = w, ++menus;
@@ -365,6 +372,13 @@ void graphView() {
     CHECK(boxes.size() == 2 && boxes[1].key == "new");
     screen.frame(2);
     CHECK(graph.selected().empty());
+    // Keys go to what was used last: Delete after a search field deletes nothing
+    graph.select("new");
+    search = true;
+    screen.click(540.0f, 8.0f);
+    CHECK(ImGui::GetIO().WantTextInput);
+    press(ImGuiKey_Enter), press(ImGuiKey_Delete), press(ImGuiKey_Delete);
+    CHECK(!ImGui::GetIO().WantTextInput && boxes.size() == 2);
 }
 
 #ifdef MKKIT_TEST_NODES
