@@ -64,6 +64,8 @@ add_library(mkkit_strings ${MKKIT_LIBRARY_TYPE}
     include/mkkit/KitText.h
     include/mkkit/Crash.h
     include/mkkit/TextChange.h
+    include/mkkit/GraphLayout.h
+    src/GraphLayout.cpp
     src/Crash.cpp
     src/TextChange.cpp
     include/mkkit/Recovery.h

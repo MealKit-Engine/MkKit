@@ -33,6 +33,7 @@ and the engine editor use, so they behave as one product. The rules it implement
 | `PropertyGrid.h` | `propertyRow`: one value of one or several objects, shows where they differ and goes back to the default |
 | `GraphView.h`, `GraphLayout.h` | a graph to read and wire up, without another library: boxes with rows of text, zoom, a small map, lines pulled from dots, a glow for what runs, an automatic layout |
 | `NodeCanvas.h` | a node graph on imnodes: pins, links, adding from a search, minimap, positions (`mkkit_nodes`) |
+| `GraphLayout.h` | `layoutGraph`: places the boxes of a graph in columns from left to right, cycles allowed (no window) |
 | `Status.h`, `UndoStack.h` | notices (a toast on work screens, a strip on occasional ones), the turning arc of a job, its progress and [Stop]; snapshot undo with a name per step |
 | `FuzzyMatch.h`, `KitText.h` | the palette's matching (gaps, Korean initial consonants); the kit's own text (`strings/`) |
 | `IdleLoop.h` | the window rests: 10 frames a second once nothing changes (`SdlAppHooks::still` says when an app allows it), 30 at most without the focus, back at once on input |
