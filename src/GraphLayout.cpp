@@ -74,8 +74,9 @@ std::vector<int> columnsOf(int count, const Lists& out, const Lists& in) {
 
 } // namespace
 
-void layoutGraph(std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& links, const LayoutStyle& style) {
+std::vector<LayoutPoint> layoutGraph(const std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& links, const LayoutStyle& style) {
     const int count = static_cast<int>(boxes.size());
+    std::vector<LayoutPoint> places(boxes.size());
     Lists out(at(count)), in(at(count));
     std::vector<std::vector<End>> outEnds(at(count)), inEnds(at(count));
     for (const auto& [from, to, fromY, toY] : links) {
@@ -106,7 +107,7 @@ void layoutGraph(std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& l
             std::vector<std::pair<float, int>> keys;
             for (const int box : list) {
                 float sum = 0;
-                for (const End& end : side[at(box)]) sum += row[at(end.box)] + (end.there - end.here) / std::max(boxes[at(end.box)].height, 1.0f); // by row of a box too
+                for (const End& end : side[at(box)]) sum += row[at(end.box)] + (end.there - end.here) / std::max(boxes[at(end.box)].h, 1.0f); // by row of a box too
                 keys.push_back({side[at(box)].empty() ? row[at(box)] : sum / static_cast<float>(side[at(box)].size()), box});
             }
             std::stable_sort(keys.begin(), keys.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
@@ -123,31 +124,34 @@ void layoutGraph(std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& l
         for (std::size_t c = 0; c < columns.size(); ++c) {
             float width = 0, shift = 0, free = 0;
             for (std::size_t i = 0; i < columns[c].size(); ++i) {
-                LayoutBox& box = boxes[at(columns[c][i])];
+                const LayoutBox& size = boxes[at(columns[c][i])];
+                LayoutPoint& box = places[at(columns[c][i])];
                 float want = free;
                 int known = 0;
                 float sum = 0;
                 for (const End& end : inEnds[at(columns[c][i])])
-                    if (column[at(end.box)] < static_cast<int>(c)) sum += boxes[at(end.box)].y + end.there - end.here, ++known;
+                    if (column[at(end.box)] < static_cast<int>(c)) sum += places[at(end.box)].y + end.there - end.here, ++known;
                 if (known) want = sum / static_cast<float>(known);
                 box.x = x;
                 box.y = i == 0 ? want : std::max(want, free);
                 shift += box.y - want;
-                free = box.y + box.height + style.rowGap;
-                width = std::max(width, box.width);
+                free = box.y + size.h + style.rowGap;
+                width = std::max(width, size.w);
             }
             shift /= static_cast<float>(std::max<std::size_t>(columns[c].size(), 1));
             for (const int i : columns[c]) {
-                LayoutBox& box = boxes[at(i)];
+                LayoutPoint& box = places[at(i)];
                 box.y -= shift;
+                const float end = box.y + boxes[at(i)].h;
                 highest = c == 0 && i == columns[c].front() ? box.y : std::min(highest, box.y);
-                lowest = c == 0 && i == columns[c].front() ? box.y + box.height : std::max(lowest, box.y + box.height);
+                lowest = c == 0 && i == columns[c].front() ? end : std::max(lowest, end);
             }
             x += width + style.columnGap;
         }
-        for (const int i : group) boxes[at(i)].y += top - highest;
+        for (const int i : group) places[at(i)].y += top - highest;
         top += lowest - highest + style.groupGap;
     }
+    return places;
 }
 
 } // namespace mkkit

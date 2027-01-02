@@ -1,8 +1,7 @@
 #pragma once
 
 // Places the boxes of a node graph in columns from left to right: what leads to a box stands left of it. No Dear ImGui.
-//   std::vector<mkkit::LayoutBox> boxes = ...;  // sizes in font sizes
-//   mkkit::layoutGraph(boxes, links);          // fills x and y
+//   const std::vector<mkkit::LayoutPoint> at = mkkit::layoutGraph(boxes, links); // the top left corner of each box
 // Links may form cycles, repeat, or lead from a box to itself. The same input always gives the same places. Boxes that aren't linked with
 // each other stand in separate groups, one below the other, in the order of their first box.
 #include <vector>
@@ -10,8 +9,10 @@
 namespace mkkit {
 
 struct LayoutBox {
-    float width = 0, height = 0;
-    float x = 0, y = 0; // top left corner, the result
+    float w = 0, h = 0;
+};
+struct LayoutPoint {
+    float x = 0, y = 0;
 };
 
 struct LayoutLink {
@@ -24,6 +25,6 @@ struct LayoutStyle { // in font sizes, like the boxes of GraphView.h
     float groupGap = 3; // between groups of linked boxes
 };
 
-void layoutGraph(std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& links, const LayoutStyle& style = {});
+std::vector<LayoutPoint> layoutGraph(const std::vector<LayoutBox>& boxes, const std::vector<LayoutLink>& links, const LayoutStyle& style = {});
 
 } // namespace mkkit

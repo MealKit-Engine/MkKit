@@ -226,22 +226,21 @@ void testRecovery(const std::filesystem::path& root) {
 
 void testGraphLayout() {
     // 0 -> 1 -> 2, 0 -> 2 and back to 0; 3 alone; 4 to itself
-    std::vector<mkkit::LayoutBox> boxes(5, {10, 4});
-    mkkit::layoutGraph(boxes, {{0, 1, 2, 2}, {1, 2, 2, 2}, {0, 2, 3, 2}, {2, 0, 2, 2}, {4, 4}, {0, 9}, {-1, 0}});
+    const std::vector<mkkit::LayoutBox> boxesSizes(5, {10, 4});
+    const std::vector<mkkit::LayoutPoint> boxes = mkkit::layoutGraph(boxesSizes, {{0, 1, 2, 2}, {1, 2, 2, 2}, {0, 2, 3, 2}, {2, 0, 2, 2}, {4, 4}, {0, 9}, {-1, 0}});
     CHECK(boxes[0].x == 0 && boxes[1].x == 15 && boxes[2].x == 30); // the longest way counts
     CHECK(boxes[3].x == 0 && boxes[4].x == 0 && boxes[3].y >= boxes[0].y + 7 && boxes[4].y >= boxes[3].y + 7);
     // Two ways that would cross stand uncrossed, and nothing overlaps
-    std::vector<mkkit::LayoutBox> pairs(4, {10, 4});
-    mkkit::layoutGraph(pairs, {{0, 3, 2, 2}, {1, 2, 2, 2}, {0, 2, 1, 2}});
+    const std::vector<mkkit::LayoutBox> pairsSizes(4, {10, 4});
+    const std::vector<mkkit::LayoutPoint> pairs = mkkit::layoutGraph(pairsSizes, {{0, 3, 2, 2}, {1, 2, 2, 2}, {0, 2, 1, 2}});
     CHECK(pairs[2].y >= pairs[3].y + 4 || pairs[3].y >= pairs[2].y + 4);
     CHECK((pairs[0].y < pairs[1].y) == (pairs[3].y < pairs[2].y));
     // A long chain with a way back
-    std::vector<mkkit::LayoutBox> chain(5000, {1, 1});
+    const std::vector<mkkit::LayoutBox> chainSizes(5000, {1, 1});
     std::vector<mkkit::LayoutLink> links{{4999, 0}};
     for (int i = 0; i + 1 < 5000; ++i) links.push_back({i, i + 1});
-    mkkit::layoutGraph(chain, links);
-    std::vector<mkkit::LayoutBox> none;
-    mkkit::layoutGraph(none, {});
+    const std::vector<mkkit::LayoutPoint> chain = mkkit::layoutGraph(chainSizes, links);
+    CHECK(mkkit::layoutGraph({}, {}).empty());
     CHECK(chain[4999].x > chain[4998].x || chain[0].x > chain[4999].x);
 }
 
